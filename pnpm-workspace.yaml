@@ -1,0 +1,5 @@
+# Version prefix for installed packages (~ takes patch updates only)
+savePrefix: "~"
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
