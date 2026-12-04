@@ -10,6 +10,7 @@
 		"test:watch": "vitest",
 		"lint": "biome lint",
 		"check": "biome check",
+		"typecheck": "next typegen && tsc --noEmit",
 		"format": "biome format --write",
 		"lint:fix": "biome lint --write"
 	},

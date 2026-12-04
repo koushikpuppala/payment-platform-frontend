@@ -1,10 +1,16 @@
-# Next.js Template
+# Payment Platform Frontend
+
+The Next.js site of the payment handling platform: customer invoices and checkout, staff payment search, and admin gateway and payment screens. Its server is the only client of `payment-platform-backend`, and the browser talks to Next only. Decisions live in [spec 0001](docs/specs/0001-payment-platform-stack/index.md), the plan in [docs/scope/scope.md](docs/scope/scope.md).
+
+## Build approach
+
+**Tracer Bullet**: prove one real invoice payment through every layer first, then thicken one segment at a time.
 
 ## Stack
 
 - **Runtime**: TypeScript 7, Node pinned in the Dockerfile
 - **Framework**: Next.js 16 (App Router, Cache Components), React 19, Tailwind 4, `zod` 4
-- **Backend**: the NestJS template (`nestjs-template`), called from the server only
+- **Backend**: `payment-platform-backend` (NestJS), called from the server only. Spec 0001 plans HttpOnly session cookies set by the Next server, with token refresh in `proxy.ts`
 - **Tooling**: Biome, Vitest with Testing Library
 - **Package manager**: pnpm 12, `savePrefix: '~'` in `pnpm-workspace.yaml`, `packageManager` pinned in `package.json`
 
@@ -17,21 +23,22 @@ pnpm dev
 pnpm build
 pnpm test                    # vitest run, *.test.ts(x) beside the code
 pnpm check                   # biome check (lint and format)
+pnpm typecheck               # next typegen, then tsc --noEmit
 
 # Docker image (listens on 3000)
-docker build -t nextjs-template . && docker run -p 3000:3000 -e BACKEND_URL=http://host.docker.internal:8080 nextjs-template
+docker build -t payment-platform-frontend . && docker run -p 3000:3000 -e BACKEND_URL=http://host.docker.internal:8080 payment-platform-frontend
 ```
 
-The Notes example needs the backend: start `nestjs-template` (port 8080). `BACKEND_URL` says where it is.
+The home page shows the backend's readiness, so start `payment-platform-backend` (port 8080) first. `BACKEND_URL` says where it is.
 
-CI runs lint, build, unit tests, a Docker build, a dependency audit and a secret scan on every pull request. PR titles follow Conventional Commits.
+CI runs the Biome check, the type check, build, unit tests, a Docker build, a dependency audit and a secret scan on every pull request. PR titles follow Conventional Commits.
 
 ## Folder map (`src`)
 
 | Folder                     | Holds                                                                                        |
 | -------------------------- | -------------------------------------------------------------------------------------------- |
 | `app`                      | routes only: layouts, pages, route handlers. Keep logic out of it                            |
-| `components`               | UI. `ui/` is generic (button, text field, toast), the rest is grouped by feature (`notes/`)  |
+| `components`               | UI. `ui/` is generic (button, text field, toast), the rest is grouped by feature (`status/`) |
 | `actions`                  | server actions and the server side data loader, with the data flow (see its AGENTS.md)       |
 | `lib`, `utils`             | helpers that touch the outside (`apiClient`, `apiPath`) and pure helpers (`classNames`, ...) |
 | `contexts`, `reducers`     | React contexts (toasts) and state logic kept out of components (`form`)                      |
@@ -41,7 +48,7 @@ CI runs lint, build, unit tests, a Docker build, a dependency audit and a secret
 ## Add a feature
 
 1. Add the type (`types`), limits (`constants`) and zod schema (`validations`).
-2. Copy the three actions in `actions/notes` to `actions/<feature>/`.
+2. Add the actions to `actions/<feature>/`, shaped like `actions/health/getBackendHealth.ts`.
 3. Build `components/<feature>/` and `app/<feature>/page.tsx`, with the data loader inside `Suspense`. Add the route to `constants/routes.ts`.
 4. Add `*.test.ts(x)` beside each file.
 
@@ -63,15 +70,21 @@ CI runs lint, build, unit tests, a Docker build, a dependency audit and a secret
 
 ## Gotchas
 
+- `pnpm typecheck` runs `next typegen` first. `LayoutProps` and the route types are generated into `.next/types`, which a fresh clone does not have, so plain `tsc` fails there.
 - Cache Components is on: reading data in a page needs a `Suspense` boundary around the component that reads it, or the build fails.
 - Dates are formatted in UTC (`utils/formatDate`) so the server and the browser print the same text. A local time zone would cause hydration errors.
 - pnpm refuses releases younger than a day (`minimumReleaseAge`). Do not add `minimumReleaseAgeExclude` entries: wait a day or pin the previous version.
 - Browser automation tabs that are not in front never finish React's streaming swap, so a page can look stuck on its loading text. Bring the tab to the front.
-- On every merge to `master`, `.github/workflows/release.yml` runs semantic-release, which pushes a `chore(release): x.y.z [skip ci]` commit and tags it. Pull before you start work, and keep `master` open to pushes from `github-actions[bot]`. The job only runs in `koushikpuppala/nextjs-template`.
+- `.github/workflows/release.yml` only runs in `koushikpuppala/nextjs-template`, so no release is cut from this repo. Keep the Conventional Commit format anyway, and do not edit `CHANGELOG.md` or the version by hand.
+- `apiFetch` never throws. It returns an `ApiResponse` that carries the HTTP status, so callers can tell 401, 409 and 422 apart. `GET /api/health` reports ok even when the backend is down, so read `/api/health/ready` on the backend for real readiness.
+
+## Specs
+
+Stored in `docs/specs/NNNN-title/index.md`, with the reasoning in `rationale.md`. The feature plan is `docs/scope/scope.md`.
 
 ## Context files
 
-- [src/actions/AGENTS.md](src/actions/AGENTS.md) (server actions, server side data loaders and the data flow of the Notes example)
+- [src/actions/AGENTS.md](src/actions/AGENTS.md) (server actions, server side data loaders and the data flow of the backend status page)
 
 <!-- BEGIN:nextjs-agent-rules -->
 
