@@ -10,19 +10,22 @@ afterEach(() => vi.unstubAllGlobals())
 it('returns the body when the API answers well', async () => {
 	respond({ message: 'ok', result: [1] })
 
-	expect(await apiFetch('/api/v1/notes')).toEqual({ message: 'ok', result: [1] })
+	expect(await apiFetch('/api/v1/invoices')).toEqual({ message: 'ok', result: [1] })
 })
 
 it('turns an error response into an error ApiResponse', async () => {
-	respond({ message: 'Note not found.', error: true }, false)
+	respond({ message: 'Invoice not found.', error: true }, false)
 
-	expect(await apiFetch('/api/v1/notes/x')).toEqual({ message: 'Note not found.', error: true })
+	expect(await apiFetch('/api/v1/invoices/x')).toEqual({
+		message: 'Invoice not found.',
+		error: true,
+	})
 })
 
 it('does not throw when the API cannot be reached', async () => {
 	vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')))
 
-	expect(await apiFetch('/api/v1/notes')).toEqual({
+	expect(await apiFetch('/api/v1/invoices')).toEqual({
 		message: 'Could not reach the API. Is the backend running?',
 		error: true,
 	})

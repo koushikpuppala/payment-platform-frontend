@@ -4,4 +4,5 @@ export const BASE_API_URL = process.env.BACKEND_URL ?? 'http://localhost:8080'
 /** Sent as `x-api-key` when the backend has API_KEY set. Leave empty otherwise. */
 export const API_KEY = process.env.BACKEND_API_KEY ?? ''
 
-export const NOTES_PATH = '/api/v1/notes'
+/** The backend's readiness check: answers only when PostgreSQL and Redis are reachable. */
+export const HEALTH_READY_PATH = '/api/health/ready'

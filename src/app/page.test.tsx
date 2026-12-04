@@ -1,12 +1,13 @@
 import { render, screen } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import Home from './page'
 
-it('renders the heading and a link to the example', () => {
+// The status panel is an async server component that calls the backend; it has its own test.
+vi.mock('components/status/BackendStatus', () => ({ BackendStatus: () => <p>status</p> }))
+
+it('renders the heading and the status section', () => {
 	render(<Home />)
 
-	expect(screen.getByRole('heading', { name: 'Next.js Template' })).toBeTruthy()
-	expect(screen.getByRole('link', { name: 'Open the Notes example' }).getAttribute('href')).toBe(
-		'/notes',
-	)
+	expect(screen.getByRole('heading', { name: 'Payment Platform' })).toBeTruthy()
+	expect(screen.getByRole('heading', { name: 'System status' })).toBeTruthy()
 })

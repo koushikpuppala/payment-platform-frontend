@@ -3,8 +3,8 @@ import { ToastProvider } from 'contexts/ToastContext'
 import 'styles/globals.css'
 
 export const metadata: Metadata = {
-	title: 'Next.js Template',
-	description: 'A basic Next.js template with Tailwind, Biome and Vitest.',
+	title: 'Payment Platform',
+	description: 'Pay invoices through Stripe, Razorpay or Cashfree.',
 }
 
 const RootLayout = ({ children }: LayoutProps<'/'>) => (

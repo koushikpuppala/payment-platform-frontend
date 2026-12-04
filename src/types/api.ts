@@ -1,4 +1,4 @@
-// What the NestJS backend sends back. The backend's own copy lives in nestjs-template/src/types/api.ts.
+// What the NestJS backend sends back. The backend's own copy lives in payment-platform-backend/src/types/api.ts.
 
 export type PaginationMeta = {
 	page: number
