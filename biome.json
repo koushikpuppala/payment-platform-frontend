@@ -30,6 +30,8 @@
 			"!build",
 			"!coverage",
 			"!CHANGELOG.md",
+			"!openapi.json",
+			"!src/types/openapi.generated.ts",
 			"!docs"
 		]
 	},

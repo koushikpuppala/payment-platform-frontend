@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { apiFetch } from './apiClient'
+import { apiFetch, backendFetch } from './apiClient'
 
 const respond = (body: unknown, ok = true) =>
 	vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok, json: async () => body }))
@@ -43,4 +43,40 @@ it('always asks the backend and sends JSON', async () => {
 			headers: expect.objectContaining({ 'content-type': 'application/json' }),
 		}),
 	)
+})
+
+it('backendFetch never lets Next cache the answer', async () => {
+	respond({ message: 'ok' })
+	await backendFetch(new Request('http://backend.test/api/v1/audit-logs'))
+
+	expect(fetch).toHaveBeenCalledWith(expect.any(Request), { cache: 'no-store' })
+})
+
+it('backendFetch answers a network failure with a synthetic 503 carrying NETWORK_ERROR', async () => {
+	vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')))
+
+	const response = await backendFetch(new Request('http://backend.test/api/v1/audit-logs'))
+
+	expect(response.status).toBe(503)
+	expect(await response.json()).toMatchObject({
+		error: true,
+		code: 'NETWORK_ERROR',
+		statusCode: 503,
+		endpoint: 'GET /api/v1/audit-logs',
+	})
+})
+
+it('backendFetch adds the service key when one is configured', async () => {
+	vi.resetModules()
+	vi.stubEnv('BACKEND_API_KEY', 'service-key')
+	respond({ message: 'ok' })
+
+	const { backendFetch: keyed } = await import('./apiClient')
+
+	await keyed(new Request('http://backend.test/x'))
+
+	const sent = vi.mocked(fetch).mock.calls[0]?.[0] as Request
+
+	expect(sent.headers.get('x-api-key')).toBe('service-key')
+	vi.unstubAllEnvs()
 })

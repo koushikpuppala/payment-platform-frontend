@@ -61,6 +61,49 @@ jobs:
       - name: Lint and format check
         run: pnpm check
 
+      # The contract check (spec 0003). It needs read access to the backend repo through the secret
+      # BACKEND_REPO_READ_TOKEN: a read only deploy key of payment-platform-backend (recommended). A fine grained
+      # token works too: swap `ssh-key:` for `token:` below. Dependabot cannot read Actions secrets, so these
+      # steps skip for it. Forks cannot read them either, so they skip there too.
+      - name: Check out the backend
+        if: github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: koushikpuppala/payment-platform-backend
+          path: backend
+          ssh-key: ${{ secrets.BACKEND_REPO_READ_TOKEN }}
+
+      # The backend branch with the same name as this one, when it has one (a paired contract change), else master.
+      - name: Use the backend branch with the same name
+        if: github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: backend
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if git ls-remote --exit-code --heads origin "refs/heads/$BRANCH" > /dev/null 2>&1; then
+            echo "Using backend branch $BRANCH"
+            git fetch --depth 1 origin "refs/heads/$BRANCH"
+            git checkout --detach FETCH_HEAD
+          else
+            echo "No backend branch named $BRANCH, using the default branch"
+          fi
+
+      - name: openapi.json matches the backend's
+        if: github.actor != 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          cmp openapi.json backend/openapi.json || {
+            echo "::error::openapi.json differs from the backend's. Run 'pnpm api:sync' and 'pnpm api:generate', then commit both."
+            exit 1
+          }
+
+      - name: Generated API types are up to date
+        run: |
+          pnpm api:generate
+          git diff --exit-code -- src/types/openapi.generated.ts || {
+            echo "::error::src/types/openapi.generated.ts is out of date. Run 'pnpm api:generate' and commit it."
+            exit 1
+          }
+
       - name: Type check (source, tests and config)
         run: pnpm typecheck
 

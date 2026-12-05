@@ -11,13 +11,17 @@
 		"lint": "biome lint",
 		"check": "biome check",
 		"typecheck": "next typegen && tsc --noEmit",
+		"api:sync": "node scripts/syncOpenapi.mjs",
+		"api:generate": "node --import ./scripts/useTypescript6.mjs ./node_modules/openapi-typescript/bin/cli.js openapi.json -o src/types/openapi.generated.ts",
 		"format": "biome format --write",
 		"lint:fix": "biome lint --write"
 	},
 	"dependencies": {
 		"next": "~16.5.0",
+		"openapi-fetch": "~0.17.0",
 		"react": "~19.3.1",
 		"react-dom": "~19.3.1",
+		"server-only": "~0.0.1",
 		"zod": "~4.6.7"
 	},
 	"devDependencies": {
@@ -33,9 +37,11 @@
 		"@types/react-dom": "~19.3.0",
 		"@vitejs/plugin-react": "~6.3.1",
 		"jsdom": "~31.0.1",
+		"openapi-typescript": "~7.13.0",
 		"semantic-release": "~26.0.1",
 		"tailwindcss": "~4.3.5",
 		"typescript": "~7.0.2",
+		"typescript-6": "npm:typescript@~6.0.3",
 		"vitest": "~5.1.2"
 	},
 	"packageManager": "pnpm@12.26.0",
