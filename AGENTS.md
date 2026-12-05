@@ -11,7 +11,8 @@ The Next.js site of the payment handling platform: customer invoices and checkou
 - **Runtime**: TypeScript 7, Node pinned in the Dockerfile
 - **Framework**: Next.js 16 (App Router, Cache Components), React 19, Tailwind 4, `zod` 4
 - **Backend**: `payment-platform-backend` (NestJS), called from the server only, through typed calls generated from its committed `openapi.json` (`openapi-fetch`, `openapi-typescript`). Spec 0001 plans HttpOnly session cookies set by the Next server, with token refresh in `proxy.ts`
-- **Tooling**: Biome, Vitest with Testing Library
+- **UI**: Headless UI for the interactive parts, `lucide-react` icons, TanStack Table v9 for lists, Inter as a committed local font. No shadcn, no Radix, no theme library
+- **Tooling**: Biome, Vitest with Testing Library, `axe-core` in every component test
 - **Package manager**: pnpm 12, `savePrefix: '~'` in `pnpm-workspace.yaml`, `packageManager` pinned in `package.json`
 
 ## Commands
@@ -40,7 +41,7 @@ CI runs the Biome check, the type check, build, unit tests, a Docker build, a de
 | Folder                     | Holds                                                                                                   |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
 | `app`                      | routes only: layouts, pages, route handlers. Keep logic out of it                                       |
-| `components`               | UI. `ui/` is generic (button, text field, toast), the rest is grouped by feature (`status/`)            |
+| `components`               | UI. `ui/` is generic (with `dataTable/`), `shells/` the page frames, `design/` the dev gallery          |
 | `actions`                  | server actions and the server side data loader, with the data flow (see its AGENTS.md)                  |
 | `lib`, `utils`             | helpers that touch the outside (`apiClient`, `apiCall`, `apiPath`) and pure helpers (`classNames`, ...) |
 | `contexts`, `reducers`     | React contexts (toasts) and state logic kept out of components (`form`)                                 |
@@ -65,7 +66,7 @@ CI runs the Biome check, the type check, build, unit tests, a Docker build, a de
 - The backend contract is `openapi.json` (copied from the backend) and `src/types/openapi.generated.ts` (built from it). Never edit either by hand, and never write a response type for a backend route by hand: take it from `components['schemas']` (see `src/types/auditLog.ts`).
 - Only the server talks to the backend. `BACKEND_URL` and `BACKEND_API_KEY` have no `NEXT_PUBLIC_` prefix and must not get one. Server actions follow `src/actions/AGENTS.md`.
 - Add `'use client'` only to files that need state, effects or browser APIs. Give every form field a unique id (`useId`).
-- Use theme colours and tokens from `src/styles/globals.css`, never a hex value written into a class.
+- Colours are tokens (see Design system below), defined in both modes. Never write a hex value, a Tailwind palette class (`bg-red-600`, `text-white`) or a `dark:` variant: a test fails the build on all three.
 - `next.config.ts` sets `output: 'standalone'`, which the Dockerfile relies on. Keep `GET /api/health` cheap and free of dependencies: the Docker `HEALTHCHECK` calls it.
 - Tests live beside the source. Mock server actions with `vi.mock('actions/...')`. Secrets live in `.env*` files, never commit or print them. Add every setting to `.env.example` and `environment.d.ts`.
 - The Dockerfile installs `pnpm@12.26.0`, which must stay equal to `packageManager`.
@@ -75,7 +76,11 @@ CI runs the Biome check, the type check, build, unit tests, a Docker build, a de
 
 - `pnpm typecheck` runs `next typegen` first. `LayoutProps` and the route types are generated into `.next/types`, which a fresh clone does not have, so plain `tsc` fails there.
 - Cache Components is on: reading data in a page needs a `Suspense` boundary around the component that reads it, or the build fails.
+- Biome skips `design.md`, `skills-lock.json`, `.agents` and `.claude` (`biome.json`). Do not format `design.md` by hand or with a tool: the token test needs the colour table header row to stay exactly `| Token | Role | Light | Dark |`, and a formatter pads it.
 - Dates are formatted in UTC (`utils/formatDate`) so the server and the browser print the same text. A local time zone would cause hydration errors.
+- **Theme and Cache Components.** The colour mode is `light`, `dark` or `system`, kept in `localStorage` under `theme`. A blocking script in `<head>` (`themeInitScript` in `constants/theme.ts`) sets `data-theme` on `<html>` before the first paint, and `ThemeSync` keeps it in step. The root layout must read no cookie, header or other request data (a test fails on `next/headers`, `cookies` and `connection`), or every page stops being prerendered. Do not add a theme library or a theme cookie.
+- **Server to client.** A server file cannot pass a function or a component to a `'use client'` component. So nav icons are names (`IconName`), `DataTable` columns (with cell functions) are defined in a small `'use client'` wrapper per list, and a component a server file draws (like `Pagination`) must not attach an event handler unless one was passed in.
+- `DataTable` reads the address with `useSearchParams`, so every page that draws it wraps it in `Suspense`.
 - pnpm refuses releases younger than a day (`minimumReleaseAge`). Do not add `minimumReleaseAgeExclude` entries: wait a day or pin the previous version.
 - Browser automation tabs that are not in front never finish React's streaming swap, so a page can look stuck on its loading text. Bring the tab to the front.
 - `.github/workflows/release.yml` only runs in `koushikpuppala/nextjs-template`, so no release is cut from this repo. Keep the Conventional Commit format anyway, and do not edit `CHANGELOG.md` or the version by hand.
@@ -83,6 +88,18 @@ CI runs the Biome check, the type check, build, unit tests, a Docker build, a de
 - **Versioning.** Adding an optional response field, a route or an error code stays in `/api/v1`. Removing or renaming a field, changing a type or meaning, adding a required request field or tightening validation needs `/api/v2`. Code that switches on `ErrorCode` must keep a `default` branch (see `lib/errorMessages.ts`), so a new code never breaks the app.
 - `api:generate` runs `openapi-typescript` on a TypeScript 6 alias (`typescript-6`, loaded by `scripts/useTypescript6.mjs`) because it cannot read TypeScript 7. The app stays on 7. Drop the alias when `openapi-typescript` supports 7.
 - `apiFetch` never throws. It returns an `ApiResponse` that carries the HTTP status, so callers can tell 401, 409 and 422 apart. `GET /api/health` reports ok even when the backend is down, so read `/api/health/ready` on the backend for real readiness.
+
+## Design system
+
+The visual source of truth is [design.md](design.md), decided in [spec 0004](docs/specs/0004-design-system-ui-foundation/index.md). Read it before you build a screen.
+
+- **Tokens.** Every colour is a token (`background`, `card`, `primary`, `danger-soft`, ...), defined once for light and once for dark in `src/styles/globals.css`, with the same table in `design.md`. A unit test fails when the two disagree, when a token is missing in one mode, or when a named pair (text on its surface) falls under its WCAG contrast. Change a colour in `design.md` and both blocks together.
+- **Modes.** Light, Dark and System (the default), switched by `ThemeToggle`. Components never branch on the mode.
+- **Density.** `data-density` on a shell root sets the CSS variables `--control-h`, `--row-h`, `--text-body`, `--pad-card` and `--gap-section`. Customer is comfortable, staff and admin are compact. Components take no density prop.
+- **Shells.** `CustomerShell`, `StaffShell`, `AdminShell` and `AuthShell` (`components/shells`), one per route group layout (`(customer)`, `(staff)`, `(admin)`, `(auth)`). They hold no sign in, role or session logic: pages pass `navItems` and `user`. Below `md` one `NavDrawer` replaces the sidebar and the links.
+- **Lists.** `parseListQuery` (`validations/listQuery.ts`) is the one place a list page turns the address bar into backend query values (`page`, `limit` up to 100, `sort` with a leading `-`, `from`, `to`, named filters). `DataTable` (`components/ui/dataTable`) keeps the same names in the address bar and writes it only when someone acts, never on mount. A column sorts only when its id is in the backend sort allowlist.
+- **Gallery.** `/design`, `/design/shells/[shell]` and `/design/table` show every part in both modes. They return 404 in a production build and are linked from nowhere. Add a section there when you add a component.
+- **Visual quality bar** (`design.md` section 9, checked by tests): four surface levels with flat bordered panels (only overlays carry a shadow); two motion durations (150ms, 200ms), `ease-out`, every transition and animation behind `motion-safe:`; spacing only in the steps 0, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16 plus the density variables; no gradients, blur or glow. Never build a class name by interpolation (`p-${n}`): Tailwind and the scans cannot see it.
 
 ## Specs
 
@@ -92,10 +109,18 @@ Stored in `docs/specs/NNNN-title/index.md`, with the reasoning in `rationale.md`
 
 - [openapi-fetch](.claude/skills/openapi-fetch/): `prescottprue/agent-skills`, the typed `openapi-fetch` client
 - [openapi-to-typescript](.claude/skills/openapi-to-typescript/): `softaworks/agent-toolkit`, types generated from an OpenAPI document
+- [table-features](.claude/skills/table-features/) and [table-state](.claude/skills/table-state/): `tanstack/table`, TanStack Table v9 features and state (read these before touching `DataTable`)
+- [tailwind-design-system](.claude/skills/tailwind-design-system/): `giuseppe-trisciuoglio/developer-kit`, Tailwind 4 tokens and theming (this repo's rules in `design.md` and Rules above win where they differ)
+- [frontend-a11y](.claude/skills/frontend-a11y/): `mikemai2awesome/agent-skills`, accessible components and WCAG checks
+- [headlessui](.claude/skills/headlessui/): `bobmatnyc/claude-mpm-skills`, Headless UI unstyled accessible component patterns (the interactive parts in `components/ui`)
+- [lucide-icons](.claude/skills/lucide-icons/): `aksuharun/skills`, correct `lucide-react` usage and tree shaking
+- [axe-core](.claude/skills/axe-core/): `claude-dev-suite/claude-dev-suite`, automated WCAG checks with axe in Vitest and CI (see `src/test/expectNoAxeViolations.ts`)
+- MCP servers: Deque Axe MCP (recommended, not connected: free tier needs an email signup, remediation is paid)
 
 ## Context files
 
 - [src/actions/AGENTS.md](src/actions/AGENTS.md) (server actions, server side data loaders and the data flow of the backend status page)
+- [src/components/AGENTS.md](src/components/AGENTS.md) (component rules: file names, `asChild`, dialog titles, status never by colour alone, the server and client line)
 
 <!-- BEGIN:nextjs-agent-rules -->
 
