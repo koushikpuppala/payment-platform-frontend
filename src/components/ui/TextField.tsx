@@ -1,49 +1,47 @@
 'use client'
 
-import { useId } from 'react'
+import { Description, Field, Label } from '@headlessui/react'
+import { FieldError } from 'components/ui/FieldError'
+import { Input } from 'components/ui/Input'
+import { Textarea } from 'components/ui/Textarea'
+import { FIELD_HINT, FIELD_LABEL } from 'constants/styles'
 import type { TextFieldProps } from 'types/components'
-import { classNames } from 'utils/classNames'
 
-const INPUT =
-	'w-full rounded-md border bg-transparent px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground disabled:opacity-50'
-
-/** A label, an input (or textarea) and the error under it, wired together for screen readers. */
+/**
+ * A label, an input (or textarea), optional help text and the error under it. Headless UI's `Field`
+ * gives each one its own id, so two fields with the same name on a page never share a label, and
+ * ties the help text and the error to the control for screen readers.
+ */
 export const TextField = ({
 	label,
 	name,
+	type,
 	value,
 	onChange,
 	error,
+	description,
 	multiline,
 	disabled,
-}: TextFieldProps) => {
-	// A unique id per field, so two forms on one page (new note and edit note) never share one.
-	const id = useId()
-	const common = {
-		id,
-		name,
-		value,
-		disabled,
-		'aria-invalid': Boolean(error),
-		'aria-describedby': error ? `${id}-error` : undefined,
-		className: classNames(INPUT, error ? 'border-red-600' : 'border-foreground/30'),
-	}
-
-	return (
-		<div className='flex flex-col gap-1'>
-			<label htmlFor={id} className='text-sm font-medium'>
-				{label}
-			</label>
-			{multiline ? (
-				<textarea rows={3} onChange={event => onChange(event.target.value)} {...common} />
-			) : (
-				<input type='text' onChange={event => onChange(event.target.value)} {...common} />
-			)}
-			{error ? (
-				<p id={`${id}-error`} className='text-sm text-red-600'>
-					{error}
-				</p>
-			) : null}
-		</div>
-	)
-}
+}: TextFieldProps) => (
+	<Field disabled={disabled} className='flex flex-col gap-1'>
+		<Label className={FIELD_LABEL}>{label}</Label>
+		{description ? <Description className={FIELD_HINT}>{description}</Description> : null}
+		{multiline ? (
+			<Textarea
+				name={name}
+				value={value}
+				invalid={Boolean(error)}
+				onChange={event => onChange(event.target.value)}
+			/>
+		) : (
+			<Input
+				name={name}
+				type={type}
+				value={value}
+				invalid={Boolean(error)}
+				onChange={event => onChange(event.target.value)}
+			/>
+		)}
+		{error ? <FieldError>{error}</FieldError> : null}
+	</Field>
+)

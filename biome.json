@@ -33,6 +33,10 @@
 			"!openapi.json",
 			"!src/types/openapi.generated.ts",
 			"!docs",
+			"!.agents",
+			"!.claude",
+			"!skills-lock.json",
+			"!design.md",
 			"!backend"
 		]
 	},
