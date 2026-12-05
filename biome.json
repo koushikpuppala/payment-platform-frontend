@@ -32,7 +32,8 @@
 			"!CHANGELOG.md",
 			"!openapi.json",
 			"!src/types/openapi.generated.ts",
-			"!docs"
+			"!docs",
+			"!backend"
 		]
 	},
 	"formatter": {
