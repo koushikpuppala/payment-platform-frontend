@@ -4,11 +4,14 @@
 
 Server actions and server side data loaders. This is the only code that calls the NestJS backend, always through `lib/apiClient`. One folder per feature, one file per action.
 
+Two ways to call the backend. New code uses the typed client: `call(api.GET('/api/v1/...'))` returns a `CallResult` (`{ ok: true, result, pagination?, message }` or `{ ok: false, code, errors?, message, requestId }`), with every type taken from the generated `openapi.json` types. `apiFetch` is the older untyped helper that returns an `ApiResponse`, still used for the health route.
+
 ## Key files
 
-| File                       | Owns                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------- |
-| health/getBackendHealth.ts | data loader for a server component: asks the backend if it is ready. Not a server action |
+| File                       | Owns                                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------------- |
+| health/getBackendHealth.ts | data loader for a server component: asks the backend if it is ready. Not a server action     |
+| auditLog/listAuditLogs.ts  | typed data loader: one page of the audit log through `api` and `call()`. Not a server action |
 
 ## Data flow (backend status page)
 
@@ -17,16 +20,17 @@ Server actions and server side data loaders. This is the only code that calls th
 ## Conventions
 
 - A file with `'use server'` on top may export only async functions (a Next.js rule). Types, schemas and constants go in `types`, `validations` and `constants`.
-- Every action has the same three steps: validate with zod, call the backend with `apiFetch`, call `revalidatePath(ROUTES.<page>)` only when the call worked.
-- Actions never throw to the browser. They return an `ApiResponse`: `errorResponse(...)` for bad input, and `apiFetch` already turns backend and network errors into one.
+- Every action has the same three steps: validate with zod, call the backend with `call(api.<METHOD>(...))`, call `revalidatePath(ROUTES.<page>)` only when `result.ok` is true.
+- Actions never throw to the browser. A typed call returns a `CallResult`, and `call()` already turns backend errors, a network failure and an unreadable answer into `{ ok: false, code, ... }`. Bad input a zod schema refuses is returned as `{ ok: false, code: 'VALIDATION_FAILED', errors, message }` in the same shape. Switch on `code` with a `default` branch, never on the message text.
 - An id that ends up in a URL is checked with the zod UUID schema and then passed through `pathId`.
 - Name files after what they do (`getBackendHealth.ts`). A test sits beside each action and mocks the global `fetch`, plus `next/cache` for an action that revalidates (see `health/getBackendHealth.test.ts`).
+- Loaders and `lib/apiClient` start with `import 'server-only'`, so a client component that imports one fails the build instead of shipping the service key.
 - Only this folder and `lib/apiClient` read `BACKEND_URL` and `BACKEND_API_KEY`, through `constants/api`.
 
 ## Gotchas
 
 - Every export of a `'use server'` file is a public HTTP endpoint, so anyone can call it with any input. That is why each action validates again. Never rely on the form's own checks.
-- Do not add `'use server'` to a loader such as `getBackendHealth.ts`. Doing so would turn it into a public endpoint, and it is only meant to be called from a server component.
+- Do not add `'use server'` to a loader such as `getBackendHealth.ts` or `listAuditLogs.ts`. Doing so would turn it into a public endpoint, and it is only meant to be called from a server component.
 - The path given to `revalidatePath` must be a real route, so take it from `constants/routes.ts`.
 - With Cache Components on, the server component that calls a loader needs a `Suspense` boundary above it, or the build fails.
 
