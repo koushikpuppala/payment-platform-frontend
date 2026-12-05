@@ -39,11 +39,15 @@ export const Tooltip = ({ content, children }: TooltipProps) => {
 			onBlur={() => setOpen(false)}>
 			{cloneElement(children, { 'aria-describedby': describedBy })}
 			{open ? (
-				<span
-					id={id}
-					role='tooltip'
-					className='absolute bottom-full left-1/2 z-50 mb-2 w-max max-w-64 -translate-x-1/2 rounded-md border border-border bg-overlay px-3 py-1.5 text-xs text-foreground shadow-(--shadow-overlay)'>
-					{content}
+				// The space above the control is padding inside this frame, not a margin outside it, so the
+				// pointer never crosses a gap on its way to the tooltip (WCAG 1.4.13).
+				<span className='absolute bottom-full left-1/2 z-50 -translate-x-1/2 pb-2'>
+					<span
+						id={id}
+						role='tooltip'
+						className='block w-max max-w-64 rounded-md border border-border bg-overlay px-3 py-1.5 text-xs text-foreground shadow-(--shadow-overlay)'>
+						{content}
+					</span>
 				</span>
 			) : null}
 		</span>

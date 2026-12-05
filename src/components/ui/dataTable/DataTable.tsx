@@ -64,7 +64,8 @@ export const DataTable = <TData extends RowData>(props: DataTableProps<TData>) =
 			<div className='flex flex-wrap items-center justify-between gap-3'>
 				{pastTheEnd ? <span /> : <TableCount page={page} limit={limit} totalCount={totalCount} />}
 				<Pagination
-					page={page}
+					// Past the end, the pager leads back to a page that exists, not to another empty one.
+					page={pastTheEnd ? totalPages : page}
 					totalPages={totalPages}
 					buildHref={state.hrefForPage}
 					onNavigate={state.setPage}

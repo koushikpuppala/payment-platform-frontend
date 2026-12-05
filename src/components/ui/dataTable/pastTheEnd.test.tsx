@@ -83,12 +83,15 @@ describe('a page past the end of a list', () => {
 		expect(nav.replaced).not.toHaveBeenCalled()
 	})
 
-	it('keeps the pager so the person can step back', () => {
-		nav.params = new URLSearchParams('page=4')
+	it('keeps a pager that leads back to a page that exists, not to another empty page', () => {
+		nav.params = new URLSearchParams('page=98')
 		render(table(45))
 
+		// 45 rows at 20 a page is 3 pages, so Previous goes to page 2 and page 3 is shown as the last.
 		expect(screen.getByRole('link', { name: 'Previous page' }).getAttribute('href')).toBe(
-			'/payments?page=3',
+			'/payments?page=2',
 		)
+		expect(screen.getByRole('link', { name: 'Page 3' })).toBeTruthy()
+		expect(screen.getByRole('link', { name: 'Page 2' })).toBeTruthy()
 	})
 })

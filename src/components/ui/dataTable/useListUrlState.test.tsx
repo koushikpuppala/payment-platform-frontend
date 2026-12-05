@@ -189,4 +189,46 @@ describe('useListUrlState writes only when asked', () => {
 	it('builds a page address without a question mark when nothing else is set', () => {
 		expect(setup().result.current.hrefForPage(1)).toBe('/payments')
 	})
+
+	it.each([
+		['from after to', 'from=2026-12-06&to=2026-12-05'],
+		['the same day twice, which parseListQuery drops', 'from=2026-12-05&to=2026-12-05'],
+		['an impossible from day alone', 'from=2026-02-31'],
+		['an impossible to day alone', 'to=2026-02-31'],
+	])(
+		'shows no dates and no active filter for %s, because the backend call drops them too',
+		(_, query) => {
+			const { result } = setup(query)
+
+			expect(result.current.from).toBe('')
+			expect(result.current.to).toBe('')
+			expect(result.current.hasActiveFilters).toBe(false)
+		},
+	)
+
+	it('keeps the good date when only the other one is impossible', () => {
+		const { result } = setup('from=2026-02-31&to=2026-12-05')
+
+		expect(result.current).toMatchObject({ from: '', to: '2026-12-05', hasActiveFilters: true })
+	})
+
+	it('keeps showing a valid range, which the backend call uses', () => {
+		const { result } = setup('from=2026-12-01&to=2026-12-05')
+
+		expect(result.current).toMatchObject({
+			from: '2026-12-01',
+			to: '2026-12-05',
+			hasActiveFilters: true,
+		})
+	})
+})
+
+describe('useListUrlState with numbers no list has', () => {
+	it('reads a page past the safe number range as page 1', () => {
+		expect(setup('page=99999999999999999999').result.current.page).toBe(1)
+	})
+
+	it('reads leading zeros as the number they spell', () => {
+		expect(setup('page=007&limit=0030').result.current).toMatchObject({ page: 7, limit: 30 })
+	})
 })

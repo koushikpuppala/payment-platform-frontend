@@ -115,3 +115,18 @@ it('keeps its own description on a control that has none, and leaves no empty at
 
 	expect(screen.getByRole('button', { name: 'Copy' }).hasAttribute('aria-describedby')).toBe(false)
 })
+
+it('has no gap between the control and the tooltip, so the pointer can move onto it (WCAG 1.4.13)', async () => {
+	setup()
+	await userEvent.hover(screen.getByRole('button', { name: 'Copy' }))
+
+	const bubble = screen.getByRole('tooltip')
+	const frame = bubble.parentElement
+
+	// The space is padding inside the hover area, never a margin outside it.
+	expect(frame?.className).toContain('pb-2')
+	expect(bubble.className).not.toMatch(/\bmb-/)
+
+	await userEvent.hover(bubble)
+	expect(screen.getByRole('tooltip')).toBeTruthy()
+})

@@ -6,8 +6,11 @@ import type { ClassToken } from 'types/classScan'
 // A Tailwind palette colour (`bg-red-600`), or white and black (`text-white`).
 const PALETTE =
 	/^(?:bg|text|border|border-[xytblrse]|ring|ring-offset|outline|fill|stroke|from|to|via|divide|decoration|accent|caret|shadow|placeholder)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}|white|black)(?:\/\d+)?$/
-// A hex value in a class or style string (six or eight digits, or a short one inside brackets).
-const HEX = /#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b|\[#[0-9a-fA-F]{3,4}\]/
+// A hex value in a class or style string: six or eight digits anywhere, three or four digits inside
+// brackets, or a whole token that is a short hex (`'#fff'`, as in a style string).
+const HEX = /#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b|\[#[0-9a-fA-F]{3,4}\]|^#[0-9a-fA-F]{3,4}$/
+// A colour written as a function: `rgb(0 0 0)`, `hsl(...)`, `oklch(...)`, alone or inside a class.
+const COLOUR_FUNCTION = /(?:^|[[(_,:])(?:rgba?|hsla?|oklch|oklab|lab|lch)\(/i
 // Gradients, blur and glow: depth comes from surfaces, not effects.
 const EFFECT = /^(?:bg-linear-|bg-radial-|bg-conic-|blur|backdrop-blur|drop-shadow)/
 const ROUND_ALLOWED = /\/(?:Switch|Avatar|Spinner)\.tsx$/
@@ -20,7 +23,8 @@ const paletteViolations = (tokens: ClassToken[]) =>
 		.filter(
 			token =>
 				PALETTE.test(token.base) ||
-				(HEX.test(token.raw) && token.file !== HEX_ALLOWED_FILE) ||
+				((HEX.test(token.raw) || COLOUR_FUNCTION.test(token.raw)) &&
+					token.file !== HEX_ALLOWED_FILE) ||
 				token.variants.includes('dark'),
 		)
 		.map(token => `${token.file}: ${token.raw}`)
@@ -65,6 +69,13 @@ describe('the palette scan rules catch what they are meant to catch', () => {
 		'bg-[#ff0000]',
 		'bg-[#fff]',
 		'text-[#112233]',
+		'#fff',
+		'#FFFF',
+		'rgb(0',
+		'rgba(0,0,0,0.5)',
+		'hsl(0',
+		'oklch(0.5',
+		'bg-[rgb(0_0_0)]',
 	])('flags %s', raw => {
 		expect(paletteViolations(tokensOf(raw, 'src/x.tsx'))).toHaveLength(1)
 	})
@@ -77,6 +88,8 @@ describe('the palette scan rules catch what they are meant to catch', () => {
 		'bg-primary/90',
 		'data-closed:opacity-0',
 		'#main',
+		'#',
+		'#section-1',
 	])('allows %s', raw => {
 		expect(paletteViolations(tokensOf(raw, 'src/x.tsx'))).toEqual([])
 	})

@@ -8,7 +8,10 @@ import { statusLabel } from 'utils/statusLabel'
  * modes. A status the map does not know is drawn neutral with its raw text and never throws.
  */
 export const StatusBadge = ({ kind, status }: StatusBadgeProps) => {
-	const tone = STATUS_TONES[kind][status.toLowerCase()]
+	// Own keys only: a status named `constructor` or `__proto__` must not find an object property.
+	const tones = STATUS_TONES[kind]
+	const key = status.toLowerCase()
+	const tone = Object.hasOwn(tones, key) ? tones[key] : undefined
 
 	return tone ? <Badge tone={tone}>{statusLabel(status)}</Badge> : <Badge>{status}</Badge>
 }

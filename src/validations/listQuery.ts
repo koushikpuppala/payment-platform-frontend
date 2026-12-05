@@ -55,7 +55,8 @@ export const parseListQuery = (
 
 	const page = wholeNumber(read(searchParams, 'page'))
 
-	if (page !== undefined && page >= 1) query.page = page
+	// A page past the safe integer range is not a page any list has, so it falls back to the default.
+	if (page !== undefined && Number.isSafeInteger(page) && page >= 1) query.page = page
 
 	const limit = wholeNumber(read(searchParams, 'limit'))
 

@@ -36,7 +36,10 @@ export const DropdownMenu = ({ label, items }: DropdownMenuProps) => (
 						<button
 							type='button'
 							onClick={item.onSelect}
-							className={classNames(ITEM, item.tone === 'danger' && 'text-danger')}>
+							className={classNames(
+								ITEM,
+								item.tone === 'danger' && 'text-danger data-focus:text-danger',
+							)}>
 							{item.label}
 						</button>
 					)}

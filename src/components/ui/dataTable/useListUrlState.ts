@@ -2,12 +2,10 @@
 
 import { type RowData, type SortingState, useTable } from '@tanstack/react-table'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useTransition } from 'react'
+import { useOptimistic, useTransition } from 'react'
 import type { DataTableColumn, DataTableProps, ListUrlState } from 'types/dataTable'
 import { parseListQuery } from 'validations/listQuery'
 import { features } from './features'
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 const columnId = <TData extends RowData>(column: DataTableColumn<TData>): string =>
 	column.id ?? ('accessorKey' in column ? String(column.accessorKey) : '')
@@ -29,31 +27,38 @@ export const useListUrlState = <TData extends RowData>({
 	const searchParams = useSearchParams()
 	const [isPending, startTransition] = useTransition()
 
+	// `useSearchParams` keeps the old address until a navigation has landed, and on a real list that
+	// is a round trip to the backend. The address the person has asked for lives in an optimistic
+	// value, which holds until the navigation lands and then gives way to the real one. Every change
+	// starts from it, so a second quick change adds to the first instead of replacing it, and the
+	// inputs keep showing what was chosen.
+	const [search, setOptimisticSearch] = useOptimistic(searchParams.toString())
+	const params = new URLSearchParams(search)
+
 	// A column is sortable when its id is in the backend allowlist. The page says so with `enableSorting`.
 	const sortAllowlist = columns
 		.filter(column => column.enableSorting !== false)
 		.map(column => columnId(column))
 		.filter(Boolean)
 	const filterIds = filters.map(filter => filter.id)
-	const query = parseListQuery(searchParams, { sortAllowlist, filterIds })
+	const query = parseListQuery(params, { sortAllowlist, filterIds })
 
 	const filterValues = Object.fromEntries(
 		filterIds.map(id => [id, typeof query[id] === 'string' ? String(query[id]) : '']),
 	)
-	const rawFrom = searchParams.get('from') ?? ''
-	const rawTo = searchParams.get('to') ?? ''
-	const from = DAY.test(rawFrom) ? rawFrom : ''
-	const to = DAY.test(rawTo) ? rawTo : ''
+	// Show only the dates `parseListQuery` kept, so the inputs and the backend call always agree: a
+	// range it drops (from not before to, or a day that does not exist) shows as empty inputs.
+	const from = query.from ? (params.get('from') ?? '') : ''
+	const to = query.to ? (params.get('to') ?? '') : ''
 
 	const hrefOf = (params: URLSearchParams) => {
 		const text = params.toString()
 
 		return text ? `${pathname}?${text}` : pathname
 	}
-	const currentHref = hrefOf(new URLSearchParams(searchParams.toString()))
 
 	const write = (patch: Record<string, string | undefined>, resetPage: boolean) => {
-		const next = new URLSearchParams(searchParams.toString())
+		const next = new URLSearchParams(search)
 
 		for (const [key, value] of Object.entries(patch)) {
 			if (value) next.set(key, value)
@@ -62,13 +67,18 @@ export const useListUrlState = <TData extends RowData>({
 
 		if (resetPage) next.delete('page')
 
-		const href = hrefOf(next)
+		const nextSearch = next.toString()
 
-		if (href !== currentHref) startTransition(() => router.replace(href, { scroll: false }))
+		if (nextSearch === search) return
+
+		startTransition(() => {
+			setOptimisticSearch(nextSearch)
+			router.replace(hrefOf(next), { scroll: false })
+		})
 	}
 
 	const hrefForPage = (page: number) => {
-		const next = new URLSearchParams(searchParams.toString())
+		const next = new URLSearchParams(search)
 
 		if (page > 1) next.set('page', String(page))
 		else next.delete('page')

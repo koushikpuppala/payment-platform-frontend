@@ -61,3 +61,12 @@ it('has no accessibility violations', async () => {
 
 	await expectNoAxeViolations()
 })
+
+it.each(['constructor', '__proto__', 'toString', 'hasOwnProperty', 'valueOf'])(
+	'draws the status %s neutral with its raw text, and does not throw',
+	status => {
+		render(<StatusBadge kind='payment' status={status} />)
+
+		expect(screen.getByText(status).className).toContain('bg-muted')
+	},
+)

@@ -202,3 +202,71 @@ describe('the theme store', () => {
 		expect(getThemeSnapshot()).toBe('system')
 	})
 })
+
+describe('a theme change never animates, whatever started it', () => {
+	const holding = () => document.documentElement.hasAttribute(THEME_SWITCHING_ATTRIBUTE)
+
+	it('holds transitions off when another tab changes the choice', async () => {
+		vi.stubGlobal('requestAnimationFrame', () => 1)
+		vi.stubGlobal('matchMedia', () => ({ matches: false }))
+
+		const { handleThemeStorageEvent } = await loadStore()
+
+		localStorage.setItem(THEME_STORAGE_KEY, 'dark')
+		handleThemeStorageEvent(new StorageEvent('storage', { key: THEME_STORAGE_KEY }))
+
+		expect(holding()).toBe(true)
+		expect(document.documentElement.getAttribute(THEME_ATTRIBUTE)).toBe('dark')
+	})
+
+	it('does not cut a second switch short when the first one finishes its frames', async () => {
+		const frames: FrameRequestCallback[] = []
+		const runFrame = () => {
+			for (const callback of frames.splice(0)) callback(0)
+		}
+
+		vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
+			frames.push(callback),
+		)
+		vi.stubGlobal('matchMedia', () => ({ matches: false }))
+
+		const { writeThemePreference } = await loadStore()
+
+		writeThemePreference('dark')
+		runFrame()
+		writeThemePreference('light')
+
+		// This frame ends the first switch. The second switch still has one frame to go.
+		runFrame()
+		expect(holding()).toBe(true)
+
+		runFrame()
+		expect(holding()).toBe(false)
+	})
+})
+
+describe('applyThemeSwitch', () => {
+	it('applies the resolved mode and holds transitions off, without saving anything', async () => {
+		vi.stubGlobal('requestAnimationFrame', () => 1)
+		vi.stubGlobal('matchMedia', () => ({ matches: true }))
+
+		const { applyThemeSwitch } = await loadStore()
+
+		applyThemeSwitch('system')
+
+		expect(document.documentElement.getAttribute(THEME_ATTRIBUTE)).toBe('dark')
+		expect(document.documentElement.hasAttribute(THEME_SWITCHING_ATTRIBUTE)).toBe(true)
+		expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull()
+	})
+
+	it('applies an explicit choice whatever the device says', async () => {
+		vi.stubGlobal('requestAnimationFrame', () => 1)
+		vi.stubGlobal('matchMedia', () => ({ matches: true }))
+
+		const { applyThemeSwitch } = await loadStore()
+
+		applyThemeSwitch('light')
+
+		expect(document.documentElement.getAttribute(THEME_ATTRIBUTE)).toBe('light')
+	})
+})

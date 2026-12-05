@@ -64,28 +64,43 @@ export const getThemeSnapshot = (): ThemePreference => {
 /** The server cannot know the choice, so nothing is selected until the page has hydrated. */
 export const getServerThemeSnapshot = (): ThemePreference | null => null
 
+// Counts the switches, so an older switch finishing its frames cannot end a newer one early.
+let latestSwitch = 0
+
 // A switch must be instant: turn transitions off for two frames while the colours change.
 const holdTransitions = () => {
 	const root = document.documentElement
+	const mine = ++latestSwitch
+	const release = () => {
+		if (mine === latestSwitch) root.removeAttribute(THEME_SWITCHING_ATTRIBUTE)
+	}
 
 	root.setAttribute(THEME_SWITCHING_ATTRIBUTE, '')
 
 	if (typeof requestAnimationFrame !== 'function') {
-		root.removeAttribute(THEME_SWITCHING_ATTRIBUTE)
+		release()
 
 		return
 	}
 
 	requestAnimationFrame(() => {
-		requestAnimationFrame(() => root.removeAttribute(THEME_SWITCHING_ATTRIBUTE))
+		requestAnimationFrame(release)
 	})
+}
+
+/**
+ * Applies a change of the colours with no animation. Every change that happens while the page is
+ * open goes through here: the person's own choice, another tab's, and the device setting's.
+ */
+export const applyThemeSwitch = (preference: ThemePreference) => {
+	holdTransitions()
+	applyTheme(preference)
 }
 
 /** Applies the choice, tells every listener, and only then tries to save it (`system` removes the key). */
 export const writeThemePreference = (preference: ThemePreference) => {
 	current = preference
-	holdTransitions()
-	applyTheme(preference)
+	applyThemeSwitch(preference)
 	notify()
 
 	try {
@@ -101,6 +116,6 @@ export const handleThemeStorageEvent = (event: StorageEvent) => {
 	if (event.key !== null && event.key !== THEME_STORAGE_KEY) return
 
 	current = readThemePreference()
-	applyTheme(current)
+	applyThemeSwitch(current)
 	notify()
 }

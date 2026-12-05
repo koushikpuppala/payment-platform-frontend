@@ -8,7 +8,7 @@ import type { UserBadgeProps } from 'types/components'
 export const UserBadge = ({ user }: UserBadgeProps) => (
 	<div className='flex items-center gap-2'>
 		<Avatar name={user.name} />
-		<div className='hidden min-w-0 flex-col leading-tight sm:flex'>
+		<div className='sr-only min-w-0 flex-col leading-tight sm:not-sr-only sm:flex'>
 			<span className='truncate text-sm font-medium text-foreground'>{user.name}</span>
 			<span className='truncate text-xs text-muted-foreground'>{user.roleLabel}</span>
 		</div>

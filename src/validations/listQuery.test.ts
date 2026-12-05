@@ -147,3 +147,20 @@ describe('parseListQuery', () => {
 		expect(query).toEqual({ page: 1, limit: 100 })
 	})
 })
+
+describe('parseListQuery with huge numbers', () => {
+	it.each(['99999999999999999999', '9007199254740992', '1e3'])(
+		'falls back to page 1 for page=%s',
+		page => {
+			expect(parseListQuery({ page }, OPTIONS).page).toBe(1)
+		},
+	)
+
+	it('still accepts the largest safe page number', () => {
+		expect(parseListQuery({ page: '9007199254740991' }, OPTIONS).page).toBe(9007199254740991)
+	})
+
+	it('clamps a limit past the safe range to 100, not to the default', () => {
+		expect(parseListQuery({ limit: '99999999999999999999' }, OPTIONS).limit).toBe(100)
+	})
+})

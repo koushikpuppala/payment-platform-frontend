@@ -47,6 +47,8 @@ const theme = () => document.documentElement.getAttribute(THEME_ATTRIBUTE)
 
 beforeEach(() => {
 	document.documentElement.removeAttribute(THEME_ATTRIBUTE)
+	// A switch started by an earlier test can still be holding transitions off.
+	document.documentElement.removeAttribute('data-theme-switching')
 	localStorage.clear()
 })
 
@@ -147,4 +149,19 @@ it('does not throw when matchMedia is missing', async () => {
 
 	expect(() => render(<ThemeSync />)).not.toThrow()
 	expect(theme()).toBe('light')
+})
+
+it('holds transitions off while it follows a change of the device setting', async () => {
+	vi.stubGlobal('requestAnimationFrame', () => 1)
+
+	const system = stubSystem(false)
+	const { ThemeSync } = await load()
+
+	render(<ThemeSync />)
+	expect(document.documentElement.hasAttribute('data-theme-switching')).toBe(false)
+
+	system.setSystem(true)
+
+	expect(document.documentElement.hasAttribute('data-theme-switching')).toBe(true)
+	expect(theme()).toBe('dark')
 })

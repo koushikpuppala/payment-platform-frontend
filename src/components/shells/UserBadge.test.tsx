@@ -14,11 +14,11 @@ describe('UserBadge', () => {
 		await expectNoAxeViolations()
 	})
 
-	it('hides the text from small screens, where only the avatar fits', () => {
+	it('hides the text from sight on small screens, where only the avatar fits', () => {
 		const { container } = render(<UserBadge user={{ name: 'Asha Rao', roleLabel: 'Customer' }} />)
 		const text = screen.getByText('Asha Rao').parentElement
 
-		expect(text?.className).toContain('hidden')
+		expect(text?.className).toContain('sr-only')
 		expect(text?.className).toContain('sm:flex')
 		expect(container.querySelector('[aria-hidden=true]')).not.toBeNull()
 	})

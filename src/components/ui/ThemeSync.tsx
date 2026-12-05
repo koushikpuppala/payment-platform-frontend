@@ -2,7 +2,7 @@
 
 import { useLayoutEffect } from 'react'
 import { DARK_MEDIA_QUERY } from 'constants/theme'
-import { applyTheme, getThemeSnapshot, handleThemeStorageEvent } from 'lib/theme'
+import { applyTheme, applyThemeSwitch, getThemeSnapshot, handleThemeStorageEvent } from 'lib/theme'
 
 /**
  * Renders nothing. Keeps `data-theme` in step with the saved choice: it re-applies it once the
@@ -13,7 +13,7 @@ export const ThemeSync = () => {
 	useLayoutEffect(() => {
 		const sync = () => applyTheme(getThemeSnapshot())
 		const onSystemChange = () => {
-			if (getThemeSnapshot() === 'system') sync()
+			if (getThemeSnapshot() === 'system') applyThemeSwitch('system')
 		}
 
 		sync()

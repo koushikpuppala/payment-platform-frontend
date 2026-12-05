@@ -320,9 +320,9 @@ describe('DataTable', () => {
 			setup({}, 'from=2026-12-01&to=2026-12-05')
 
 			expect(screen.getByLabelText('From').getAttribute('type')).toBe('date')
-			expect(screen.getByLabelText('From').getAttribute('max')).toBe('2026-12-05')
+			expect(screen.getByLabelText('From').getAttribute('max')).toBe('2026-12-04')
 			expect(screen.getByLabelText('To').getAttribute('type')).toBe('date')
-			expect(screen.getByLabelText('To').getAttribute('min')).toBe('2026-12-01')
+			expect(screen.getByLabelText('To').getAttribute('min')).toBe('2026-12-02')
 		})
 
 		it('clears a date when the input is emptied', () => {
@@ -540,5 +540,25 @@ describe('DataTable edge cases', () => {
 			await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 			expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Filters' }))
 		})
+	})
+})
+
+describe('DataTable with a date range the backend call drops', () => {
+	it.each([
+		['the same day twice', 'from=2026-12-05&to=2026-12-05'],
+		['from after to', 'from=2026-12-06&to=2026-12-05'],
+		['an impossible day', 'from=2026-02-31'],
+	])('shows empty inputs and no reset button for %s', (_, query) => {
+		setup({}, query)
+
+		expect((screen.getByLabelText('From') as HTMLInputElement).value).toBe('')
+		expect((screen.getByLabelText('To') as HTMLInputElement).value).toBe('')
+		expect(screen.queryByRole('button', { name: 'Reset filters' })).toBeNull()
+	})
+
+	it('shows a page past the safe number range as page 1', () => {
+		setup({}, 'page=99999999999999999999')
+
+		expect(footer('Showing 1–20 of 240 entries')).toBeTruthy()
 	})
 })

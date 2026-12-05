@@ -100,3 +100,12 @@ it('shows the danger item in the danger ink', async () => {
 		'text-danger',
 	)
 })
+
+it('keeps the danger ink on a danger item while it has focus', async () => {
+	setup()
+	await openMenu()
+
+	expect(screen.getByRole('menuitem', { name: 'Cancel payment' }).className).toContain(
+		'data-focus:text-danger',
+	)
+})
