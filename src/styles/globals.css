@@ -1,26 +1,158 @@
 @import 'tailwindcss';
 
-:root {
-	--background: #ffffff;
-	--foreground: #171717;
+/*
+ * Colour tokens. design.md holds the same table (Token, Role, Light, Dark) and a unit test fails
+ * when the two disagree. A component never holds a colour and never branches on the mode: the
+ * tokens below flip. Both selectors work on any element, so one part of a page can show one mode.
+ */
+
+/* Clears Tailwind's own palette, so only our tokens produce colour utilities. */
+@theme {
+	--color-*: initial;
+	--color-transparent: transparent;
+	--color-current: currentColor;
+
+	--default-transition-duration: 150ms;
+	--default-transition-timing-function: ease-out;
+
+	--radius-md: 6px;
+	--radius-lg: 8px;
 }
 
 @theme inline {
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
-	--font-sans: ui-sans-serif, system-ui, sans-serif;
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-overlay: var(--overlay);
+	--color-scrim: var(--scrim);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary-ink: var(--primary-ink);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-ring: var(--ring);
+	--color-success: var(--success);
+	--color-success-soft: var(--success-soft);
+	--color-warning: var(--warning);
+	--color-warning-soft: var(--warning-soft);
+	--color-danger: var(--danger);
+	--color-danger-foreground: var(--danger-foreground);
+	--color-danger-soft: var(--danger-soft);
+	--color-info: var(--info);
+	--color-info-soft: var(--info-soft);
+
+	--font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root {
-		--background: #0a0a0a;
-		--foreground: #ededed;
-	}
+/* Light. No data-theme at all also reads as light. */
+:root,
+[data-theme='light'] {
+	color-scheme: light;
+
+	--background: #f8f9fc;
+	--foreground: #0f172a;
+	--card: #ffffff;
+	--card-foreground: #0f172a;
+	--overlay: #ffffff;
+	--scrim: #0f172a;
+	--muted: #eef0f6;
+	--muted-foreground: #5b6475;
+	--border: #e2e5ee;
+	--input: #80879a;
+	--primary: #4f46e5;
+	--primary-foreground: #ffffff;
+	--primary-ink: #4338ca;
+	--accent: #eef2ff;
+	--accent-foreground: #3730a3;
+	--ring: #4f46e5;
+	--success: #166534;
+	--success-soft: #dcfce7;
+	--warning: #92400e;
+	--warning-soft: #fef3c7;
+	--danger: #b91c1c;
+	--danger-foreground: #ffffff;
+	--danger-soft: #fee2e2;
+	--info: #075985;
+	--info-soft: #e0f2fe;
+
+	--shadow-overlay: 0 8px 24px -4px rgb(15 23 42 / 0.14), 0 2px 6px rgb(15 23 42 / 0.06);
+}
+
+/* Dark. Same specificity as the light block, so it must stay after it. */
+[data-theme='dark'] {
+	color-scheme: dark;
+
+	--background: #0b1020;
+	--foreground: #e6e9f2;
+	--card: #131a2e;
+	--card-foreground: #e6e9f2;
+	--overlay: #1a2240;
+	--scrim: #05070f;
+	--muted: #1b2340;
+	--muted-foreground: #a3acc4;
+	--border: #2a3354;
+	--input: #6b7596;
+	--primary: #818cf8;
+	--primary-foreground: #0b1020;
+	--primary-ink: #a5b4fc;
+	--accent: #1e2750;
+	--accent-foreground: #c7d2fe;
+	--ring: #818cf8;
+	--success: #86efac;
+	--success-soft: #0f2a1a;
+	--warning: #fcd34d;
+	--warning-soft: #2b2008;
+	--danger: #fca5a5;
+	--danger-foreground: #0b1020;
+	--danger-soft: #2d1115;
+	--info: #7dd3fc;
+	--info-soft: #0a2433;
+
+	--shadow-overlay: 0 12px 32px -4px rgb(0 0 0 / 0.6), 0 2px 8px rgb(0 0 0 / 0.4);
+}
+
+/*
+ * Density. Not colour, and the same in both modes. The customer shell is comfortable, the staff
+ * and admin shells are compact. A page outside a shell (home, gallery) is comfortable too.
+ */
+:root,
+[data-density='comfortable'] {
+	--control-h: 44px;
+	--row-h: 56px;
+	--text-body: 16px;
+	--pad-card: 24px;
+	--gap-section: 32px;
+}
+
+[data-density='compact'] {
+	--control-h: 36px;
+	--row-h: 40px;
+	--text-body: 14px;
+	--pad-card: 16px;
+	--gap-section: 24px;
+}
+
+/*
+ * A theme switch is instant: transitions are off while the switch attribute is on <html>. This
+ * rule is outside any @layer, and unlayered CSS beats Tailwind's layered utilities, so it needs
+ * no !important.
+ */
+[data-theme-switching] *,
+[data-theme-switching] *::before,
+[data-theme-switching] *::after {
+	transition: none;
 }
 
 body {
 	background: var(--background);
 	color: var(--foreground);
 	font-family: var(--font-sans);
+	font-size: var(--text-body);
+	line-height: 1.5;
 }

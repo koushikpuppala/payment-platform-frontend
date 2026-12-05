@@ -4,7 +4,7 @@ import type { StatusRowProps } from 'types/components'
 const Row = ({ label, up }: StatusRowProps) => (
 	<div className='flex gap-3'>
 		<dt className='w-28 shrink-0 font-mono font-medium'>{label}</dt>
-		<dd className={up ? 'text-foreground/80' : 'font-medium text-red-700'}>{up ? 'up' : 'down'}</dd>
+		<dd className={up ? 'text-foreground' : 'font-medium text-danger'}>{up ? 'up' : 'down'}</dd>
 	</div>
 )
 
@@ -14,7 +14,7 @@ export const BackendStatus = async () => {
 
 	if (error || !result) {
 		return (
-			<p role='alert' className='text-sm font-medium text-red-700'>
+			<p role='alert' className='text-sm font-medium text-danger'>
 				Backend not ready: {message}
 			</p>
 		)
