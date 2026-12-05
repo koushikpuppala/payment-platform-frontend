@@ -1,19 +1,68 @@
 {
-	"skills": {
-		"openapi-fetch": {
-			"commit": "eecc590cb010cb97f5a77618a80b8640f37aaa5c",
-			"computedHash": "a5ccdf16de48dfbd88cc26122f60d66b0b0b100351b3b7a9a082ae3ee9082a57",
-			"skillPath": "skills/openapi-fetch/SKILL.md",
-			"source": "prescottprue/agent-skills",
-			"sourceType": "github"
-		},
-		"openapi-to-typescript": {
-			"commit": "3027f20f3181758385a1bb8c022d4041dfb4de84",
-			"computedHash": "25ce746e02c8c3bc81eeb594dcf2cd1dd5c9bada1cebe08d5d2f9295d659416c",
-			"skillPath": "skills/openapi-to-typescript/SKILL.md",
-			"source": "softaworks/agent-toolkit",
-			"sourceType": "github"
-		}
-	},
-	"version": 2
+  "skills": {
+    "axe-core": {
+      "commit": "7b8512a52ab1f63409365668e509a3a39f6d157e",
+      "computedHash": "826b33a2674baf2401162f043afe509cc108ad83486ccf8e4db5bcb93fcb73be",
+      "skillPath": "skills/accessibility/axe-core/SKILL.md",
+      "source": "claude-dev-suite/claude-dev-suite",
+      "sourceType": "github"
+    },
+    "frontend-a11y": {
+      "commit": "5ca6fcf3a2d8a181ad597825dc799a250ccae7cd",
+      "computedHash": "eb1b33a742150fc0c616108ffa3dfd0c047ecce09982a23beeb0fbb00afb3820",
+      "skillPath": "skills/frontend-a11y/SKILL.md",
+      "source": "mikemai2awesome/agent-skills",
+      "sourceType": "github"
+    },
+    "headlessui": {
+      "commit": "718070a7d622921b01687799a1f9613f36c6f615",
+      "computedHash": "d7c770b52472231b692a86ffff9869b2a8ea66fc2d886e63698dc019729ee9d7",
+      "skillPath": "toolchains/ui/components/headlessui/SKILL.md",
+      "source": "bobmatnyc/claude-mpm-skills",
+      "sourceType": "github"
+    },
+    "lucide-icons": {
+      "commit": "42cf82f1c5e0bdbc88fec16db452d21f3a8ab016",
+      "computedHash": "e7860eaad57c848030811d407058513d0e4795ff495e0bd3b52c55aee3cef52a",
+      "skillPath": "lucide-icons/SKILL.md",
+      "source": "aksuharun/skills",
+      "sourceType": "github"
+    },
+    "openapi-fetch": {
+      "commit": "eecc590cb010cb97f5a77618a80b8640f37aaa5c",
+      "computedHash": "a5ccdf16de48dfbd88cc26122f60d66b0b0b100351b3b7a9a082ae3ee9082a57",
+      "skillPath": "skills/openapi-fetch/SKILL.md",
+      "source": "prescottprue/agent-skills",
+      "sourceType": "github"
+    },
+    "openapi-to-typescript": {
+      "commit": "3027f20f3181758385a1bb8c022d4041dfb4de84",
+      "computedHash": "25ce746e02c8c3bc81eeb594dcf2cd1dd5c9bada1cebe08d5d2f9295d659416c",
+      "skillPath": "skills/openapi-to-typescript/SKILL.md",
+      "source": "softaworks/agent-toolkit",
+      "sourceType": "github"
+    },
+    "table-features": {
+      "commit": "6d48b56fa6391526b9e38214e13b46e90d5e9501",
+      "computedHash": "b31c5252738f0ccb14a57bbd7423705b484e417ee8229de89264da5c938d95c0",
+      "skillPath": "packages/table-core/skills/table-features/SKILL.md",
+      "source": "TanStack/table",
+      "sourceType": "github"
+    },
+    "table-state": {
+      "commit": "6d48b56fa6391526b9e38214e13b46e90d5e9501",
+      "computedHash": "07c2fa854e4953852709f1067ae193cf37e0a3f79a75d80377fccd9a1b5e50a4",
+      "skillPath": "packages/alpine-table/skills/table-state/SKILL.md",
+      "source": "TanStack/table",
+      "sourceType": "github"
+    },
+    "tailwind-design-system": {
+      "commit": "fe73fb33a09ee6562eeec7415a3f9a3bcf795177",
+      "computedHash": "4bbe237b8340fd0645f04bf699cfe2b5f04dd37c3ab5b579ab9d75c2da8a86d2",
+      "skillPath": "plugins/developer-kit-typescript/skills/tailwind-design-system/SKILL.md",
+      "source": "giuseppe-trisciuoglio/developer-kit",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
 }
