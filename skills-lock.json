@@ -1,0 +1,19 @@
+{
+	"skills": {
+		"openapi-fetch": {
+			"commit": "eecc590cb010cb97f5a77618a80b8640f37aaa5c",
+			"computedHash": "a5ccdf16de48dfbd88cc26122f60d66b0b0b100351b3b7a9a082ae3ee9082a57",
+			"skillPath": "skills/openapi-fetch/SKILL.md",
+			"source": "prescottprue/agent-skills",
+			"sourceType": "github"
+		},
+		"openapi-to-typescript": {
+			"commit": "3027f20f3181758385a1bb8c022d4041dfb4de84",
+			"computedHash": "25ce746e02c8c3bc81eeb594dcf2cd1dd5c9bada1cebe08d5d2f9295d659416c",
+			"skillPath": "skills/openapi-to-typescript/SKILL.md",
+			"source": "softaworks/agent-toolkit",
+			"sourceType": "github"
+		}
+	},
+	"version": 2
+}

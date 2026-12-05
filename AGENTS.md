@@ -10,7 +10,7 @@ The Next.js site of the payment handling platform: customer invoices and checkou
 
 - **Runtime**: TypeScript 7, Node pinned in the Dockerfile
 - **Framework**: Next.js 16 (App Router, Cache Components), React 19, Tailwind 4, `zod` 4
-- **Backend**: `payment-platform-backend` (NestJS), called from the server only. Spec 0001 plans HttpOnly session cookies set by the Next server, with token refresh in `proxy.ts`
+- **Backend**: `payment-platform-backend` (NestJS), called from the server only, through typed calls generated from its committed `openapi.json` (`openapi-fetch`, `openapi-typescript`). Spec 0001 plans HttpOnly session cookies set by the Next server, with token refresh in `proxy.ts`
 - **Tooling**: Biome, Vitest with Testing Library
 - **Package manager**: pnpm 12, `savePrefix: '~'` in `pnpm-workspace.yaml`, `packageManager` pinned in `package.json`
 
@@ -24,6 +24,8 @@ pnpm build
 pnpm test                    # vitest run, *.test.ts(x) beside the code
 pnpm check                   # biome check (lint and format)
 pnpm typecheck               # next typegen, then tsc --noEmit
+pnpm api:sync                # copy openapi.json from the backend checkout (BACKEND_REPO_PATH)
+pnpm api:generate            # rebuild src/types/openapi.generated.ts from openapi.json
 
 # Docker image (listens on 3000)
 docker build -t payment-platform-frontend . && docker run -p 3000:3000 -e BACKEND_URL=http://host.docker.internal:8080 payment-platform-frontend
@@ -35,15 +37,15 @@ CI runs the Biome check, the type check, build, unit tests, a Docker build, a de
 
 ## Folder map (`src`)
 
-| Folder                     | Holds                                                                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| `app`                      | routes only: layouts, pages, route handlers. Keep logic out of it                            |
-| `components`               | UI. `ui/` is generic (button, text field, toast), the rest is grouped by feature (`status/`) |
-| `actions`                  | server actions and the server side data loader, with the data flow (see its AGENTS.md)       |
-| `lib`, `utils`             | helpers that touch the outside (`apiClient`, `apiPath`) and pure helpers (`classNames`, ...) |
-| `contexts`, `reducers`     | React contexts (toasts) and state logic kept out of components (`form`)                      |
-| `validations`, `constants` | zod schemas, and fixed values (backend URL, routes, limits)                                  |
-| `types`, `styles`          | every shared type, and `globals.css` with the colour tokens                                  |
+| Folder                     | Holds                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `app`                      | routes only: layouts, pages, route handlers. Keep logic out of it                                       |
+| `components`               | UI. `ui/` is generic (button, text field, toast), the rest is grouped by feature (`status/`)            |
+| `actions`                  | server actions and the server side data loader, with the data flow (see its AGENTS.md)                  |
+| `lib`, `utils`             | helpers that touch the outside (`apiClient`, `apiCall`, `apiPath`) and pure helpers (`classNames`, ...) |
+| `contexts`, `reducers`     | React contexts (toasts) and state logic kept out of components (`form`)                                 |
+| `validations`, `constants` | zod schemas, and fixed values (backend URL, routes, limits)                                             |
+| `types`, `styles`          | every shared type, and `globals.css` with the colour tokens                                             |
 
 ## Add a feature
 
@@ -60,6 +62,7 @@ CI runs the Biome check, the type check, build, unit tests, a Docker build, a de
 - Use arrow functions (`const x = () => {}`), not the `function` keyword (Biome plugin `no-function-declaration`). Pages, layouts and components are `const` arrow functions with a default export at the end.
 - Declare types in `src/types` and import them with `import type` (Biome plugin `no-local-type-declaration`; exempt: tests and `src/types`). Component props types go in `types/components.ts`.
 - Import from `src` by bare path (`components/...`), not `../..`. The alias is `"*": ["./src/*"]` in `tsconfig.json`.
+- The backend contract is `openapi.json` (copied from the backend) and `src/types/openapi.generated.ts` (built from it). Never edit either by hand, and never write a response type for a backend route by hand: take it from `components['schemas']` (see `src/types/auditLog.ts`).
 - Only the server talks to the backend. `BACKEND_URL` and `BACKEND_API_KEY` have no `NEXT_PUBLIC_` prefix and must not get one. Server actions follow `src/actions/AGENTS.md`.
 - Add `'use client'` only to files that need state, effects or browser APIs. Give every form field a unique id (`useId`).
 - Use theme colours and tokens from `src/styles/globals.css`, never a hex value written into a class.
@@ -76,11 +79,19 @@ CI runs the Biome check, the type check, build, unit tests, a Docker build, a de
 - pnpm refuses releases younger than a day (`minimumReleaseAge`). Do not add `minimumReleaseAgeExclude` entries: wait a day or pin the previous version.
 - Browser automation tabs that are not in front never finish React's streaming swap, so a page can look stuck on its loading text. Bring the tab to the front.
 - `.github/workflows/release.yml` only runs in `koushikpuppala/nextjs-template`, so no release is cut from this repo. Keep the Conventional Commit format anyway, and do not edit `CHANGELOG.md` or the version by hand.
+- **API contract flow** ([spec 0003](docs/specs/0003-api-contract-conventions/index.md)). A backend contract change is two pull requests with the same branch name, merged backend first. In the frontend one: `pnpm api:sync`, then `pnpm api:generate`, commit `openapi.json` and the generated types, and fix what the compiler now flags. CI checks out the backend branch with the same name (else `master`) and fails when either file differs. Once the backend merges, other frontend pull requests fail that check until the paired one merges, so merge it right after or re-run its CI.
+- **Versioning.** Adding an optional response field, a route or an error code stays in `/api/v1`. Removing or renaming a field, changing a type or meaning, adding a required request field or tightening validation needs `/api/v2`. Code that switches on `ErrorCode` must keep a `default` branch (see `lib/errorMessages.ts`), so a new code never breaks the app.
+- `api:generate` runs `openapi-typescript` on a TypeScript 6 alias (`typescript-6`, loaded by `scripts/useTypescript6.mjs`) because it cannot read TypeScript 7. The app stays on 7. Drop the alias when `openapi-typescript` supports 7.
 - `apiFetch` never throws. It returns an `ApiResponse` that carries the HTTP status, so callers can tell 401, 409 and 422 apart. `GET /api/health` reports ok even when the backend is down, so read `/api/health/ready` on the backend for real readiness.
 
 ## Specs
 
 Stored in `docs/specs/NNNN-title/index.md`, with the reasoning in `rationale.md`. The feature plan is `docs/scope/scope.md`.
+
+## Agent skills
+
+- [openapi-fetch](.claude/skills/openapi-fetch/): `prescottprue/agent-skills`, the typed `openapi-fetch` client
+- [openapi-to-typescript](.claude/skills/openapi-to-typescript/): `softaworks/agent-toolkit`, types generated from an OpenAPI document
 
 ## Context files
 

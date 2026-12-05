@@ -30,7 +30,10 @@
 			"!build",
 			"!coverage",
 			"!CHANGELOG.md",
-			"!docs"
+			"!openapi.json",
+			"!src/types/openapi.generated.ts",
+			"!docs",
+			"!backend"
 		]
 	},
 	"formatter": {
