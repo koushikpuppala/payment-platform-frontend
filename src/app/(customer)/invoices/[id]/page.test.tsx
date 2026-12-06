@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('actions/auth/requireUser', () => ({ requireUser: mocks.requireUser }))
 vi.mock('actions/invoices/getInvoice', () => ({ getInvoice: mocks.getInvoice }))
+vi.mock('actions/payments/createPayment', () => ({ createPayment: vi.fn() }))
 vi.mock('next/navigation', () => ({
 	useRouter: () => ({ refresh: mocks.refresh }),
 	usePathname: () => `/invoices/${INVOICE_ID}`,
@@ -87,4 +88,15 @@ describe('the not found page', () => {
 		)
 		expect(screen.queryByText(/INV-/)).toBeNull()
 	})
+})
+
+it('draws the Pay form with a fresh idempotency key on every render (spec 0006 child 0002 AC-8)', async () => {
+	const keyOf = (container: HTMLElement) =>
+		(container.querySelector('input[name=idempotencyKey]') as HTMLInputElement).value
+
+	const first = render(await InvoicePage(props()))
+	const second = render(await InvoicePage(props()))
+
+	expect(keyOf(first.container)).toMatch(/^[0-9a-f-]{36}$/)
+	expect(keyOf(first.container)).not.toBe(keyOf(second.container))
 })

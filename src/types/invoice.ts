@@ -24,6 +24,8 @@ export type InvoicesTableProps = {
 
 export type InvoiceDetailViewProps = {
 	invoice: InvoiceDetail
+	/** A UUID made when the page rendered. It becomes the idempotency key of the Pay form. */
+	idempotencyKey: string
 }
 
 export type InvoiceFieldProps = {
