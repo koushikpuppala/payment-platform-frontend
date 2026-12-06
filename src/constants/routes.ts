@@ -11,3 +11,21 @@ export const ROUTES = {
 	// Development only. Returns 404 in a production build.
 	design: '/design',
 } as const
+
+/**
+ * The areas that need a signed in user, matched on path segment boundaries (`/invoices` and `/invoices/1`, not
+ * `/invoicesx`). The same list says which `next` values a sign in may honour.
+ */
+export const PROTECTED_PREFIXES = [
+	ROUTES.invoices,
+	ROUTES.payments,
+	'/staff',
+	ROUTES.admin,
+] as const
+
+/** Where each role lands after signing in. Role checks wait for row 10: this only picks the first page. */
+export const LANDING_PATHS = {
+	customer: ROUTES.invoices,
+	staff: ROUTES.staffPayments,
+	admin: ROUTES.admin,
+} as const

@@ -8,10 +8,13 @@ Two ways to call the backend. New code uses the typed client: `call(api.GET('/ap
 
 ## Key files
 
-| File                       | Owns                                                                                         |
-| -------------------------- | -------------------------------------------------------------------------------------------- |
-| health/getBackendHealth.ts | data loader for a server component: asks the backend if it is ready. Not a server action     |
-| auditLog/listAuditLogs.ts  | typed data loader: one page of the audit log through `api` and `call()`. Not a server action |
+| File                                          | Owns                                                                                                                        |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| health/getBackendHealth.ts                    | data loader for a server component: asks the backend if it is ready. Not a server action                                    |
+| auditLog/listAuditLogs.ts                     | typed data loader: one page of the audit log through `api` and `call()`. Not a server action                                |
+| auth/signIn.ts, register.ts                   | server actions for `useActionState` forms: zod, backend call, cookies, redirect. They return `AuthFormState`, never a token |
+| auth/signOut.ts                               | server action: ends the session on the backend best effort, always clears both cookies, always redirects                    |
+| auth/getCurrentUser.ts, requireUser.ts, endExistingSession.ts | loaders (not server actions): the session answer (`user`, `signedOut` or `unavailable`, one `/auth/me` per request), the page level check built on it (the user, a redirect to sign in, or `null` when the session cannot be read), and the best effort logout before new cookies |
 
 ## Data flow (backend status page)
 
@@ -28,6 +31,9 @@ Two ways to call the backend. New code uses the typed client: `call(api.GET('/ap
 - Only this folder and `lib/apiClient` read `BACKEND_URL` and `BACKEND_API_KEY`, through `constants/api`.
 
 ## Gotchas
+
+- `redirect()` works by throwing, so call it outside any `try`. A form action that redirects returns state only for a refusal.
+- Sign in and register end the browser's earlier session (`endExistingSession`) only after the backend accepted the credentials, so a mistyped password never signs anyone out.
 
 - Every export of a `'use server'` file is a public HTTP endpoint, so anyone can call it with any input. That is why each action validates again. Never rely on the form's own checks.
 - Do not add `'use server'` to a loader such as `getBackendHealth.ts` or `listAuditLogs.ts`. Doing so would turn it into a public endpoint, and it is only meant to be called from a server component.

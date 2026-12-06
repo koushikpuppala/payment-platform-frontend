@@ -1,5 +1,5 @@
 import { ROUTES } from 'constants/routes'
-import type { NavItem, ShellName, ShellUser } from 'types/navigation'
+import type { NavItem, ShellName } from 'types/navigation'
 
 // The links of each shell. Showing or hiding one is presentation only: the backend decides who may
 // see what (rows 6 and 10). A link may 404 until the row that adds its page lands.
@@ -16,9 +16,8 @@ export const NAV_ITEMS: Record<Exclude<ShellName, 'auth'>, NavItem[]> = {
 	],
 }
 
-// PLACEHOLDER: replaced by row 6 (sign in), which supplies the real user, and by row 10, which
-// supplies role aware links. Shells hold no session logic, so the layouts pass this in for now.
-export const PLACEHOLDER_USER: ShellUser = { name: 'Guest', roleLabel: 'Not signed in' }
+// The links are the same for everyone in an area until row 10 adds role aware navigation. The signed in user
+// comes from `UserMenu`, which the layouts pass to the shells as a slot (spec 0005).
 
 /** The four page frames, in the order the gallery shows them. */
 export const SHELL_NAMES: readonly ShellName[] = ['customer', 'staff', 'admin', 'auth']

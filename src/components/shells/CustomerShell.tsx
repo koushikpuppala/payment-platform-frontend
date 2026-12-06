@@ -1,7 +1,6 @@
 import { MobileNav } from 'components/shells/MobileNav'
 import { NavLinks } from 'components/shells/NavLinks'
 import { MAIN_ID, SkipLink } from 'components/shells/SkipLink'
-import { UserBadge } from 'components/shells/UserBadge'
 import { Wordmark } from 'components/shells/Wordmark'
 import { ThemeToggle } from 'components/ui/ThemeToggle'
 import type { ShellProps } from 'types/components'
@@ -10,7 +9,7 @@ import type { ShellProps } from 'types/components'
  * The customer frame: a top bar (wordmark, links, theme switch, user) and a centred column.
  * Comfortable density, made for a phone. It holds no sign in or role logic.
  */
-export const CustomerShell = ({ navItems, user, children }: ShellProps) => (
+export const CustomerShell = ({ navItems, userMenu, children }: ShellProps) => (
 	<div
 		data-density='comfortable'
 		className='flex min-h-screen flex-col bg-background text-(length:--text-body) text-foreground'>
@@ -26,7 +25,7 @@ export const CustomerShell = ({ navItems, user, children }: ShellProps) => (
 					<div className='hidden md:block'>
 						<ThemeToggle />
 					</div>
-					<UserBadge user={user} />
+					{userMenu}
 				</div>
 			</div>
 		</header>

@@ -1,10 +1,22 @@
+import { UserMenu } from 'components/auth/UserMenu'
+import { UserMenuFallback } from 'components/auth/UserMenuFallback'
 import { AdminShell } from 'components/shells/AdminShell'
-import { NAV_ITEMS, PLACEHOLDER_USER } from 'constants/navigation'
+import { Spinner } from 'components/ui/Spinner'
+import { NAV_ITEMS } from 'constants/navigation'
+import { Suspense } from 'react'
 import type { RootLayoutProps } from 'types/components'
 
 const AdminLayout = ({ children }: RootLayoutProps) => (
-	<AdminShell navItems={NAV_ITEMS.admin} user={PLACEHOLDER_USER}>
-		{children}
+	<AdminShell
+		navItems={NAV_ITEMS.admin}
+		userMenu={
+			<Suspense fallback={<UserMenuFallback />}>
+				<UserMenu />
+			</Suspense>
+		}>
+		{/* Only a boundary, which Cache Components needs above a page that reads the session. The check itself is
+		    `requireUser()` in each page: a layout does not run again on a soft navigation (spec 0005 AC-19). */}
+		<Suspense fallback={<Spinner label='Checking your session' />}>{children}</Suspense>
 	</AdminShell>
 )
 

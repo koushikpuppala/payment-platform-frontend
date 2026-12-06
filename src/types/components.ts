@@ -42,6 +42,8 @@ export type TextFieldProps = {
 	description?: string
 	multiline?: boolean
 	disabled?: boolean
+	/** The browser autofill hint: `email`, `current-password`, `new-password`, `name`. */
+	autoComplete?: string
 }
 
 export type InputProps = ComponentProps<'input'> & {
@@ -273,7 +275,11 @@ export type PaginationProps = {
 
 export type ShellProps = {
 	navItems: NavItem[]
-	user: ShellUser
+	/**
+	 * The signed in user's menu, drawn by the layout (`UserMenu` inside `Suspense`). A slot, not a user object, so a
+	 * shell holds no session logic and the rest of the page does not wait for the user to load.
+	 */
+	userMenu: ReactNode
 	children: ReactNode
 }
 
@@ -320,4 +326,11 @@ export type PaymentsDemoTableProps = {
 export type TableDemoProps = {
 	/** The search params of the page. Read inside `Suspense`, because they are request data. */
 	searchParams: Promise<Record<string, string | string[] | undefined>>
+}
+
+export type SignInFormProps = {
+	/** The page to go to after signing in, already checked by `safeNextPath`. Empty means the role's landing page. */
+	next: string
+	/** True when the visitor was sent here because their account was suspended. */
+	suspended: boolean
 }
