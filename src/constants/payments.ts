@@ -6,8 +6,11 @@ export const CHECKOUT_URL_PREFIXES = [
 	'https://checkout.stripe.com/',
 	'https://rzp.io/',
 	'https://payments.cashfree.com/',
-	'https://payments-test.cashfree.com/',
-] as const
+	// Cashfree's sandbox page takes no money: a production build must never follow it.
+	...(process.env.NODE_ENV === 'production'
+		? []
+		: (['https://payments-test.cashfree.com/'] as const)),
+] as readonly string[]
 
 /** The backend accepts 8 to 64 letters, digits, underscore and hyphen as an `Idempotency-Key`. */
 export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{8,64}$/

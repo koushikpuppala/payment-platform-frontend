@@ -11,6 +11,16 @@ import type { StartupEnvironment } from 'types/startup'
  *   all customers into one bucket, and neither should happen by accident.
  */
 export const startupProblems = (env: StartupEnvironment): string[] => {
+	const problems = proxyProblems(env)
+
+	// The backend refuses every call without the service key, and the forwarded addresses depend on it.
+	if (env.NODE_ENV === 'production' && !env.BACKEND_API_KEY?.trim())
+		problems.push('BACKEND_API_KEY is not set: every call to the backend would be refused')
+
+	return problems
+}
+
+const proxyProblems = (env: StartupEnvironment): string[] => {
 	const raw = env[TRUSTED_PROXY_HOPS_ENV]
 
 	if (raw !== undefined && parseTrustedProxyHops(raw) === null)

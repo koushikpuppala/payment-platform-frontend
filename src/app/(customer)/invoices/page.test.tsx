@@ -29,7 +29,7 @@ describe('for a signed in user', () => {
 		const element = await InvoicesPage(props)
 
 		const { container } = render(
-			<>{(element as { props: { children: unknown[] } }).props.children[0]}</>,
+			(element as { props: { children: ReactElement[] } }).props.children[0],
 		)
 
 		expect(container.querySelector('h1')?.textContent).toBe('Invoices')

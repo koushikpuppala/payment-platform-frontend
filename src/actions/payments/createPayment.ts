@@ -1,12 +1,12 @@
 'use server'
 
+import { paymentPath } from 'constants/routes'
 import { call } from 'lib/apiCall'
 import { api } from 'lib/apiClient'
 import { messageForPaymentCode } from 'lib/paymentMessages'
 import { redirect } from 'next/navigation'
 import type { PayFormState } from 'types/payment'
 import { isCheckoutUrl } from 'utils/isCheckoutUrl'
-import { paymentPath } from 'constants/routes'
 import { createPaymentSchema } from 'validations/payment'
 
 const text = (value: FormDataEntryValue | null): string => (typeof value === 'string' ? value : '')
