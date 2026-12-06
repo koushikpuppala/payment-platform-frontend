@@ -16,6 +16,12 @@ export const messageForAuthCode = (code: ClientErrorCode, fallback: string): str
 			return 'This account is suspended. Please contact support.'
 		case 'INVALID_REFRESH_TOKEN':
 			return 'Your session has ended. Please sign in again.'
+		case 'TOKEN_INVALID':
+			return 'This link is not valid any more. Ask for a new one.'
+		case 'CURRENT_PASSWORD_WRONG':
+			return 'The current password is not right.'
+		case 'EMAIL_ALREADY_VERIFIED':
+			return 'Your email address is already verified.'
 		case 'RATE_LIMITED':
 			return 'Too many attempts. Please wait a few minutes and try again.'
 		default:
