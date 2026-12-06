@@ -376,7 +376,7 @@ export interface components {
         /** @enum {string} */
         AttemptStatus: "CREATED" | "PENDING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
         /** @enum {string} */
-        AuditAction: "CREATE" | "UPDATE" | "DELETE";
+        AuditAction: "CREATE" | "UPDATE" | "DELETE" | "SIGN_IN" | "SIGN_OUT" | "SIGN_OUT_ALL" | "PASSWORD_CHANGE" | "PASSWORD_RESET" | "EMAIL_VERIFY" | "ACCOUNT_LOCK" | "USER_STATUS_CHANGE";
         AuditLog: {
             action: components["schemas"]["AuditAction"];
             /**
@@ -1248,6 +1248,8 @@ export interface operations {
                 entity?: string;
                 entityId?: string;
                 action?: components["schemas"]["AuditAction"];
+                /** @description Who made the change, exactly as stored: `user:<id>`, `api-key` or `anonymous`. */
+                actor?: string;
                 /** @description The `x-request-id` of the request that made the change. */
                 requestId?: string;
             };
