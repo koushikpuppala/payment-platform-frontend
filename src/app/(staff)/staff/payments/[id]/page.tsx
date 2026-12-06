@@ -1,7 +1,8 @@
 import { requireUser } from 'actions/auth/requireUser'
 import { getPaymentReview } from 'actions/staffPayments/getPaymentReview'
+import { RefundForm } from 'components/admin/RefundForm'
 import { SessionUnavailable } from 'components/auth/SessionUnavailable'
-import { InvoicesUnavailable } from 'components/invoices/InvoicesUnavailable'
+import { PaymentUnavailable } from 'components/payments/PaymentUnavailable'
 import { PaymentReviewView } from 'components/staffPayments/PaymentReviewView'
 import { notFound } from 'next/navigation'
 
@@ -17,9 +18,26 @@ const StaffPaymentPage = async ({ params }: PageProps<'/staff/payments/[id]'>) =
 	// An out of branch payment, a missing one and a malformed id all end here, with no data.
 	if (!outcome.ok && outcome.code === 'NOT_FOUND') notFound()
 
-	if (!outcome.ok) return <InvoicesUnavailable />
+	if (!outcome.ok) return <PaymentUnavailable />
 
-	return <PaymentReviewView review={outcome.result} area='staff' />
+	const review = outcome.result
+
+	// Staff hold the refund permission, and the backend limits them to their own branches (spec 0008 F-AC-5).
+	return (
+		<PaymentReviewView
+			review={review}
+			area='staff'
+			actions={
+				<RefundForm
+					paymentId={review.id}
+					attempts={review.attempts}
+					currency={review.amount.currency}
+					// One key per render, so a double click on Start refund is one refund.
+					idempotencyKey={crypto.randomUUID()}
+				/>
+			}
+		/>
+	)
 }
 
 export default StaffPaymentPage

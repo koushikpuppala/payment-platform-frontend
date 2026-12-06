@@ -8,6 +8,8 @@ export type ReviewAttempt = components['schemas']['ReviewAttempt']
 /** The state of an admin form after its server action ran. It never holds a secret. */
 export type AdminFormState = {
 	done?: boolean
+	/** What the provider said, in a sentence, after a reconcile. */
+	outcome?: string
 	error?: { code: ClientErrorCode; message: string }
 	fieldErrors?: Partial<Record<'weight' | 'amount' | 'reason', string>>
 }

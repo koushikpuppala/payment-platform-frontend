@@ -1,5 +1,5 @@
 import { listPayments } from 'actions/staffPayments/listPayments'
-import { InvoicesUnavailable } from 'components/invoices/InvoicesUnavailable'
+import { PaymentUnavailable } from 'components/payments/PaymentUnavailable'
 import { StaffPaymentFilterForm } from 'components/staffPayments/StaffPaymentFilterForm'
 import { StaffPaymentsTable } from 'components/staffPayments/StaffPaymentsTable'
 import { EmptyState } from 'components/ui/EmptyState'
@@ -26,8 +26,11 @@ export const StaffPaymentsList = async ({ searchParams, area }: StaffPaymentsLis
 		sortAllowlist: STAFF_PAYMENT_SORTABLE,
 		filterIds: STAFF_PAYMENT_FILTER_IDS,
 	})
-	const text = (key: string): string | undefined =>
-		typeof parsed[key] === 'string' ? (parsed[key] as string) : undefined
+	const text = (key: string): string | undefined => {
+		const value = parsed[key]
+
+		return typeof value === 'string' ? value : undefined
+	}
 	const customer = text('customer')
 	const query: PaymentQuery = {
 		page: parsed.page,
@@ -47,7 +50,7 @@ export const StaffPaymentsList = async ({ searchParams, area }: StaffPaymentsLis
 	}
 	const outcome = await listPayments(query)
 
-	if (!outcome.ok) return <InvoicesUnavailable />
+	if (!outcome.ok) return <PaymentUnavailable />
 
 	const total = outcome.pagination?.total ?? outcome.result.length
 	const filtered = Object.keys(query).some(key => !['page', 'limit', 'sort'].includes(key))

@@ -2,6 +2,18 @@ import { requireUser } from 'actions/auth/requireUser'
 import { SessionUnavailable } from 'components/auth/SessionUnavailable'
 import { StaffPaymentsList } from 'components/staffPayments/StaffPaymentsList'
 import { PageHeader } from 'components/ui/PageHeader'
+import { Skeleton } from 'components/ui/Skeleton'
+import { Suspense } from 'react'
+
+// What shows while the list loads: a title row of blocks, so the page keeps its shape.
+const ListSkeleton = () => (
+	<div role='status' aria-busy='true' className='flex flex-col gap-3'>
+		<span className='sr-only'>Loading</span>
+		<Skeleton className='h-10 w-full' />
+		<Skeleton className='h-10 w-full' />
+		<Skeleton className='h-10 w-full' />
+	</div>
+)
 
 // The admin payment list (spec 0008 G-AC-1): every branch, with branch and gateway filters.
 const AdminPaymentsPage = async ({ searchParams }: PageProps<'/admin/payments'>) => {
@@ -13,7 +25,9 @@ const AdminPaymentsPage = async ({ searchParams }: PageProps<'/admin/payments'>)
 	return (
 		<>
 			<PageHeader title='Payments' description='Every payment in every branch.' />
-			<StaffPaymentsList searchParams={searchParams} area='admin' />
+			<Suspense fallback={<ListSkeleton />}>
+				<StaffPaymentsList searchParams={searchParams} area='admin' />
+			</Suspense>
 		</>
 	)
 }

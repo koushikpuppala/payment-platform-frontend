@@ -1,5 +1,6 @@
 // covers: spec 0007 child 0003 AC-7, spec 0005 AC-19
 import { render, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import StaffPaymentsPage from './page'
 
@@ -23,7 +24,7 @@ beforeEach(() => {
 it('checks for staff first and draws one heading', async () => {
 	const element = (await StaffPaymentsPage(props)) as { props: { children: unknown[] } }
 
-	render(<>{element.props.children[0]}</>)
+	render(element.props.children[0] as ReactElement)
 
 	expect(mocks.requireUser).toHaveBeenCalledWith({ roles: ['staff'] })
 	expect(screen.getByRole('heading', { level: 1, name: 'Payments' })).toBeTruthy()

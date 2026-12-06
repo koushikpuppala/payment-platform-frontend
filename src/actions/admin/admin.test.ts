@@ -79,8 +79,14 @@ it('shows a plain message for a backend refusal of a gateway change', async () =
 })
 
 it('reconciles by payment id, and refuses a bad id without calling', async () => {
-	answer()
-	expect(await reconcilePayment({}, form({ paymentId: PAYMENT }))).toEqual({ done: true })
+	answer(200, {
+		message: 'ok',
+		result: { attemptId: PAYMENT, paymentId: PAYMENT, result: 'pending' },
+	})
+	expect(await reconcilePayment({}, form({ paymentId: PAYMENT }))).toEqual({
+		done: true,
+		outcome: 'The provider says this payment is still open. Nothing changed.',
+	})
 	expect((await sent()).path).toBe(`/api/v1/payments/${PAYMENT}/reconcile`)
 
 	vi.stubGlobal('fetch', vi.fn())
