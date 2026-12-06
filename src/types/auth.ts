@@ -4,6 +4,14 @@ import type { CallResult, ClientErrorCode } from 'types/apiResult'
 /** The tokens a sign in, register or refresh hands back. Never sent to the browser: only cookies carry them. */
 export type SessionTokens = components['schemas']['SessionTokens']
 
+/** The three roles a signed in user can have. */
+export type RoleName = 'customer' | 'staff' | 'admin'
+
+/** What `requireUser` is told about a page: the roles it is for. */
+export type RequireUserOptions = {
+	roles?: readonly RoleName[]
+}
+
 /** The signed in user as the backend shows them. */
 export type CurrentUser = components['schemas']['AuthUser']
 

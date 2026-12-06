@@ -7,7 +7,7 @@ import { notFound } from 'next/navigation'
 
 const PaymentPage = async ({ params }: PageProps<'/payments/[id]'>) => {
 	// The check lives in the page, as its first step (spec 0005 AC-19). `params` is awaited only after it.
-	const user = await requireUser()
+	const user = await requireUser({ roles: ['customer'] })
 
 	if (!user) return <SessionUnavailable />
 

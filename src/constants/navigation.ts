@@ -16,8 +16,9 @@ export const NAV_ITEMS: Record<Exclude<ShellName, 'auth'>, NavItem[]> = {
 	],
 }
 
-// The links are the same for everyone in an area until row 10 adds role aware navigation. The signed in user
-// comes from `UserMenu`, which the layouts pass to the shells as a slot (spec 0005).
+// Each shell lists only its own role's links, and `requireUser({ roles })` sends a user of another role to their
+// own landing page (spec 0006 child 0004, AC-7). The signed in user comes from `UserMenu`, which the layouts pass
+// to the shells as a slot (spec 0005).
 
 /** The four page frames, in the order the gallery shows them. */
 export const SHELL_NAMES: readonly ShellName[] = ['customer', 'staff', 'admin', 'auth']

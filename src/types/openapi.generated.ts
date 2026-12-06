@@ -161,6 +161,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gateways": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the gateway configs
+         * @description Each gateway with its switch and weight. Secrets never leave the server.
+         */
+        get: operations["Gateway_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices": {
         parameters: {
             query?: never;
@@ -170,7 +190,7 @@ export interface paths {
         };
         /**
          * List my invoices
-         * @description Only the caller's own invoices, newest issued first unless `sort` says otherwise.
+         * @description Only the invoices the caller may see (a customer's own, a staff user's branches, all for an admin), newest issued first unless `sort` says otherwise.
          */
         get: operations["Invoice_list"];
         put?: never;
@@ -190,7 +210,7 @@ export interface paths {
         };
         /**
          * Get one of my invoices
-         * @description With its items and money fields. Another customer's invoice answers 404, the same as a missing one.
+         * @description With its items and money fields. An invoice outside the caller's scope answers 404, the same as a missing one.
          */
         get: operations["Invoice_get"];
         put?: never;
@@ -230,7 +250,7 @@ export interface paths {
         };
         /**
          * Get one of my payments
-         * @description The payment status, its invoice and its newest attempt. Only the backend decides the status, from verified provider events. Another customer's payment answers 404, the same as a missing one.
+         * @description The payment status, its invoice and its newest attempt. Only the backend decides the status, from verified provider events. A payment outside the caller's scope answers 404, the same as a missing one.
          */
         get: operations["Payment_get"];
         put?: never;
@@ -451,6 +471,43 @@ export interface components {
             field: string;
             /** @example amount must not be less than 1 */
             message: string;
+        };
+        /** @enum {string} */
+        Gateway: "STRIPE" | "RAZORPAY" | "CASHFREE";
+        GatewayConfig: {
+            /** @example true */
+            enabled: boolean;
+            gateway: components["schemas"]["Gateway"];
+            /**
+             * @description The share of traffic among enabled gateways. Changing it arrives in row 17.
+             * @example 100
+             */
+            weight: number;
+        };
+        GatewayConfigPageEnvelope: {
+            /**
+             * @description Equals `pagination.total`.
+             * @example 20
+             */
+            count: number;
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            pagination: components["schemas"]["PaginationMeta"];
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["GatewayConfig"][];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
         };
         HealthStatus: {
             /**
@@ -1320,6 +1377,79 @@ export interface operations {
             };
             /** @description The email is already registered (`EMAIL_TAKEN`). */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Gateway_list: {
+        parameters: {
+            query?: {
+                /** @description Which page, from 1. */
+                page?: number;
+                /** @description Rows per page. Above the maximum is refused with 400, never clamped. */
+                limit?: number;
+                sort?: "gateway" | "weight" | "-gateway" | "-weight";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayConfigPageEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
