@@ -125,6 +125,10 @@ jobs:
       - name: Build the image
         run: docker build --tag template:ci .
 
+      # The compose file is the documented way to run the site in a container, so it must stay valid.
+      - name: Compose file is valid
+        run: docker compose config --quiet
+
   security:
     name: Dependency audit and secret scan
     runs-on: ubuntu-latest
