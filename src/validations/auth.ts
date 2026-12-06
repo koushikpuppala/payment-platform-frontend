@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { codePointLength } from 'utils/codePointLength'
 
 // Trimmed and lowercased like the backend does, so the same address is one address everywhere.
-const email = z
+export const email = z
 	.string()
 	.trim()
 	.toLowerCase()
@@ -18,7 +18,7 @@ const email = z
 	.pipe(z.email('Enter a valid email address.'))
 
 // A password is never trimmed. Its length counts Unicode code points, the same way the backend counts it.
-const password = (min: number, max: number, tooShort: string) =>
+export const password = (min: number, max: number, tooShort: string) =>
 	z
 		.string()
 		.refine(value => codePointLength(value) >= min, tooShort)

@@ -23,7 +23,7 @@ describe('the links of each shell', () => {
 				Object.entries(NAV_ITEMS).map(([shell, items]) => [shell, items.map(item => item.href)]),
 			),
 		).toEqual({
-			customer: ['/invoices', '/payments'],
+			customer: ['/invoices', '/payments', '/account'],
 			staff: ['/staff/payments'],
 			admin: ['/admin', '/admin/payments', '/admin/gateways'],
 		})

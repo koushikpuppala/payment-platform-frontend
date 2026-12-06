@@ -1,4 +1,5 @@
 import { requireUser } from 'actions/auth/requireUser'
+import { VerifyEmailNotice } from 'components/account/VerifyEmailNotice'
 import { SessionUnavailable } from 'components/auth/SessionUnavailable'
 import { InvoiceList } from 'components/invoices/InvoiceList'
 import { PageHeader } from 'components/ui/PageHeader'
@@ -15,6 +16,7 @@ const InvoicesPage = async ({ searchParams }: PageProps<'/invoices'>) => {
 		<>
 			<PageHeader title='Invoices' description='What you owe, and what you have already paid.' />
 			<InvoiceList searchParams={searchParams} />
+			{user.emailVerified === false ? <VerifyEmailNotice /> : null}
 		</>
 	)
 }

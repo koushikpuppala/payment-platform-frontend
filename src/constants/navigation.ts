@@ -7,6 +7,7 @@ export const NAV_ITEMS: Record<Exclude<ShellName, 'auth'>, NavItem[]> = {
 	customer: [
 		{ label: 'Invoices', href: ROUTES.invoices, icon: 'invoices' },
 		{ label: 'Payments', href: ROUTES.payments, icon: 'payments' },
+		{ label: 'Account', href: ROUTES.account, icon: 'users' },
 	],
 	staff: [{ label: 'Payments', href: ROUTES.staffPayments, icon: 'search' }],
 	admin: [

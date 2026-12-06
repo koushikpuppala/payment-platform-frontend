@@ -24,7 +24,13 @@ const isUnderProtected = (path: string): boolean =>
 	PROTECTED_PREFIXES.some((prefix: string) => path === prefix || path.startsWith(`${prefix}/`))
 
 it('protects the invoices, payments, staff and admin areas and nothing else', () => {
-	expect([...PROTECTED_PREFIXES]).toEqual(['/invoices', '/payments', '/staff', '/admin'])
+	expect([...PROTECTED_PREFIXES]).toEqual([
+		'/invoices',
+		'/payments',
+		'/account',
+		'/staff',
+		'/admin',
+	])
 })
 
 it('never protects the pages a signed out visitor must reach, or the home page and the gallery', () => {

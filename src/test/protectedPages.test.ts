@@ -25,6 +25,7 @@ describe('the protected pages found under src/app', () => {
 
 	it('finds the protected pages by their URL, so a scan over them cannot pass by finding nothing', () => {
 		expect(pages.map(page => page.url).sort()).toEqual([
+			'/account',
 			'/admin',
 			'/invoices',
 			'/invoices/[id]',

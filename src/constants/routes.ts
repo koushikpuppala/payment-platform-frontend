@@ -8,6 +8,10 @@ export const ROUTES = {
 	adminGateways: '/admin/gateways',
 	signIn: '/sign-in',
 	register: '/register',
+	forgotPassword: '/forgot-password',
+	resetPassword: '/reset-password',
+	verifyEmail: '/verify-email',
+	account: '/account',
 	// Development only. Returns 404 in a production build.
 	design: '/design',
 } as const
@@ -25,6 +29,7 @@ export const paymentPath = (id: string): string => `${ROUTES.payments}/${encodeU
 export const PROTECTED_PREFIXES = [
 	ROUTES.invoices,
 	ROUTES.payments,
+	ROUTES.account,
 	'/staff',
 	ROUTES.admin,
 ] as const
