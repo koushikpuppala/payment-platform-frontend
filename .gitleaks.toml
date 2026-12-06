@@ -5,8 +5,11 @@ title = "payment-platform-frontend"
 useDefault = true
 
 # The tests share one sample idempotency key (a made up UUID in `const KEY = '...'`), which the generic API key
-# rule reads as a secret. Only that rule, and only in test files: a real key anywhere else is still caught.
-[[allowlists]]
+# rule reads as a secret. Only that rule is relaxed, and only in test files: a real key anywhere else is still
+# caught, and every other rule still applies to the tests.
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
 description = "sample idempotency key in unit tests"
-targetRules = ["generic-api-key"]
 paths = ['''src/.*\.test\.tsx?$''']
