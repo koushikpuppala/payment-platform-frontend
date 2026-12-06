@@ -1,0 +1,12 @@
+# Gitleaks reads this file from the repository root (CI: .github/workflows/test.yml, job "security").
+title = "payment-platform-frontend"
+
+[extend]
+useDefault = true
+
+# The tests share one sample idempotency key (a made up UUID in `const KEY = '...'`), which the generic API key
+# rule reads as a secret. Only that rule, and only in test files: a real key anywhere else is still caught.
+[[allowlists]]
+description = "sample idempotency key in unit tests"
+targetRules = ["generic-api-key"]
+paths = ['''src/.*\.test\.tsx?$''']
