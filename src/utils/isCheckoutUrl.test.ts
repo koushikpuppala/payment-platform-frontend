@@ -5,12 +5,15 @@ import { isCheckoutUrl } from './isCheckoutUrl'
 it('accepts an address on Stripe checkout and on a Razorpay short link', () => {
 	expect(isCheckoutUrl('https://checkout.stripe.com/c/pay/cs_test_1')).toBe(true)
 	expect(isCheckoutUrl('https://rzp.io/i/abc123')).toBe(true)
+	expect(isCheckoutUrl('https://payments.cashfree.com/links/abc')).toBe(true)
+	expect(isCheckoutUrl('https://payments-test.cashfree.com/links/abc')).toBe(true)
 })
 
 it.each([
 	'http://checkout.stripe.com/c/pay/x',
 	'http://rzp.io/i/abc',
 	'https://rzp.io.evil.example/i/abc',
+	'https://payments.cashfree.com.evil.example/x',
 	'https://checkout.stripe.com.evil.example/c/pay/x',
 	'https://evil.example/https://checkout.stripe.com/',
 	'//checkout.stripe.com/c/pay/x',
