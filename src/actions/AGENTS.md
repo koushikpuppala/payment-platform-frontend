@@ -8,12 +8,12 @@ Two ways to call the backend. New code uses the typed client: `call(api.GET('/ap
 
 ## Key files
 
-| File                                          | Owns                                                                                                                        |
-| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| health/getBackendHealth.ts                    | data loader for a server component: asks the backend if it is ready. Not a server action                                    |
-| auditLog/listAuditLogs.ts                     | typed data loader: one page of the audit log through `api` and `call()`. Not a server action                                |
-| auth/signIn.ts, register.ts                   | server actions for `useActionState` forms: zod, backend call, cookies, redirect. They return `AuthFormState`, never a token |
-| auth/signOut.ts                               | server action: ends the session on the backend best effort, always clears both cookies, always redirects                    |
+| File                                                          | Owns                                                                                                                                                                                                                                                                              |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| health/getBackendHealth.ts                                    | data loader for a server component: asks the backend if it is ready. Not a server action                                                                                                                                                                                          |
+| auditLog/listAuditLogs.ts                                     | typed data loader: one page of the audit log through `api` and `call()`. Not a server action                                                                                                                                                                                      |
+| auth/signIn.ts, register.ts                                   | server actions for `useActionState` forms: zod, backend call, cookies, redirect. They return `AuthFormState`, never a token                                                                                                                                                       |
+| auth/signOut.ts                                               | server action: ends the session on the backend best effort, always clears both cookies, always redirects                                                                                                                                                                          |
 | auth/getCurrentUser.ts, requireUser.ts, endExistingSession.ts | loaders (not server actions): the session answer (`user`, `signedOut` or `unavailable`, one `/auth/me` per request), the page level check built on it (the user, a redirect to sign in, or `null` when the session cannot be read), and the best effort logout before new cookies |
 
 ## Data flow (backend status page)

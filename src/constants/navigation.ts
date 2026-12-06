@@ -2,11 +2,10 @@ import { ROUTES } from 'constants/routes'
 import type { NavItem, ShellName } from 'types/navigation'
 
 // The links of each shell. Showing or hiding one is presentation only: the backend decides who may
-// see what (rows 6 and 10). A link may 404 until the row that adds its page lands.
+// see what (rows 6 and 10). Every link needs a page: a test checks it.
 export const NAV_ITEMS: Record<Exclude<ShellName, 'auth'>, NavItem[]> = {
 	customer: [
 		{ label: 'Invoices', href: ROUTES.invoices, icon: 'invoices' },
-		{ label: 'Payments', href: ROUTES.payments, icon: 'payments' },
 		{ label: 'Account', href: ROUTES.account, icon: 'users' },
 	],
 	staff: [{ label: 'Payments', href: ROUTES.staffPayments, icon: 'search' }],

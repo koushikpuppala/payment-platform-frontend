@@ -95,7 +95,7 @@ export interface paths {
         put?: never;
         /**
          * Change my password
-         * @description Ends every other session and keeps this one. A wrong current password answers `CURRENT_PASSWORD_WRONG` and counts toward the account lock.
+         * @description Ends every other session and keeps this one. A wrong current password answers `CURRENT_PASSWORD_WRONG` and counts toward the account lock. While the account is locked the answer is `RATE_LIMITED` (429), whatever the password.
          */
         post: operations["Account_changePassword"];
         delete?: never;

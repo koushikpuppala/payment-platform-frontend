@@ -41,6 +41,7 @@ describe('register', () => {
 	it('lets production start with an explicit count', async () => {
 		vi.stubEnv('NODE_ENV', 'production')
 		vi.stubEnv('TRUSTED_PROXY_HOPS', '0')
+		vi.stubEnv('BACKEND_API_KEY', 'service-key')
 
 		await register()
 

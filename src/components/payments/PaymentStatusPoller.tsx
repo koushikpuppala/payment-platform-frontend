@@ -29,7 +29,9 @@ export const PaymentStatusPoller = ({ href }: PaymentPollerProps) => {
 				() => {
 					if (Date.now() - startedAt >= POLL_FAST_WINDOW_MS) setSlow(true)
 
-					router.refresh()
+					// A hidden tab does not need fresh data (two backend calls each time): skip the refresh, keep the clock.
+					if (!document.hidden) router.refresh()
+
 					schedule()
 				},
 				elapsed < POLL_FAST_WINDOW_MS ? POLL_FAST_MS : POLL_SLOW_MS,

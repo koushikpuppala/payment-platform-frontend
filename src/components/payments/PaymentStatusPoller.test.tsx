@@ -84,3 +84,15 @@ it('has no accessibility violations', async () => {
 	render(<PaymentStatusPoller href='/payments/1' />)
 	await expectNoAxeViolations()
 })
+
+it('keeps the clock but skips the refresh while the tab is hidden', async () => {
+	Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+	render(<PaymentStatusPoller href='/payments/1' />)
+
+	await advance(6_000)
+	expect(refresh).not.toHaveBeenCalled()
+
+	Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+	await advance(2_000)
+	expect(refresh).toHaveBeenCalledTimes(1)
+})

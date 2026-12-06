@@ -1,5 +1,5 @@
 // covers: spec 0006 child 0002 AC-8 (the redirect allow list), spec 0007 child 0004 AC-9
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { isCheckoutUrl } from './isCheckoutUrl'
 
 it('accepts an address on Stripe checkout and on a Razorpay short link', () => {
@@ -22,4 +22,15 @@ it.each([
 	'',
 ])('refuses %s', value => {
 	expect(isCheckoutUrl(value)).toBe(false)
+})
+
+it('refuses the Cashfree sandbox page in a production build', async () => {
+	vi.stubEnv('NODE_ENV', 'production')
+	vi.resetModules()
+
+	const { isCheckoutUrl: inProduction } = await import('./isCheckoutUrl')
+
+	expect(inProduction('https://payments-test.cashfree.com/links/abc')).toBe(false)
+	expect(inProduction('https://payments.cashfree.com/links/abc')).toBe(true)
+	vi.unstubAllEnvs()
 })
