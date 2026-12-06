@@ -1,10 +1,11 @@
 import { requireUser } from 'actions/auth/requireUser'
 import { SessionUnavailable } from 'components/auth/SessionUnavailable'
-import { EmptyState } from 'components/ui/EmptyState'
+import { InvoiceList } from 'components/invoices/InvoiceList'
 import { PageHeader } from 'components/ui/PageHeader'
 
-// A stand in so signing in lands on a real page. Row 7 (customer invoices) replaces it.
-const InvoicesPage = async () => {
+// `searchParams` is request data, and the table reads the address with `useSearchParams`. The customer layout
+// already holds the Suspense boundary Cache Components needs above this page.
+const InvoicesPage = async ({ searchParams }: PageProps<'/invoices'>) => {
 	// The check lives in the page, as its first step (spec 0005 AC-19). A signed out visitor is sent to sign in.
 	const user = await requireUser()
 
@@ -12,11 +13,8 @@ const InvoicesPage = async () => {
 
 	return (
 		<>
-			<PageHeader title='Invoices' description='The invoices you can pay will be listed here.' />
-			<EmptyState
-				title='No invoices yet'
-				description='Your invoices will show up here once they are ready to pay.'
-			/>
+			<PageHeader title='Invoices' description='What you owe, and what you have already paid.' />
+			<InvoiceList searchParams={searchParams} />
 		</>
 	)
 }

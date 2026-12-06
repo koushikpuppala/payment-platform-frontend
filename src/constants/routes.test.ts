@@ -1,6 +1,6 @@
 // covers: AC-8, AC-11
 import { expect, it } from 'vitest'
-import { LANDING_PATHS, PROTECTED_PREFIXES, ROUTES } from './routes'
+import { invoicePath, LANDING_PATHS, PROTECTED_PREFIXES, ROUTES } from './routes'
 
 it('has unique paths that all start with a slash, and none with a trailing slash except home', () => {
 	const paths = Object.values(ROUTES) as string[]
@@ -52,4 +52,10 @@ it('sends each role to a page that exists inside a protected area', () => {
 	})
 
 	for (const path of Object.values(LANDING_PATHS)) expect(isUnderProtected(path)).toBe(true)
+})
+
+it('builds the page of one invoice under the protected invoices prefix, encoding the id', () => {
+	expect(invoicePath('abc')).toBe('/invoices/abc')
+	expect(invoicePath('a/b')).toBe('/invoices/a%2Fb')
+	expect(isUnderProtected(invoicePath('abc'))).toBe(true)
 })
