@@ -1,0 +1,21 @@
+# The site in a container: `docker compose up --build --wait` then open http://localhost:3000.
+# It needs the API (payment-platform-backend) on your machine at port 8080, started with
+# `docker compose --profile app up --build --wait` in that repo. The server of this site is the only client of the
+# API, so the browser never needs to reach it.
+# NODE_ENV stays production (the image default), which is why TRUSTED_PROXY_HOPS must be set.
+name: payment-platform-frontend
+
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    extra_hosts:
+      # Lets the container reach the API on the host machine, on Linux too.
+      - "host.docker.internal:host-gateway"
+    environment:
+      PORT: "3000"
+      BACKEND_URL: ${BACKEND_URL:-http://host.docker.internal:8080}
+      BACKEND_API_KEY: ${BACKEND_API_KEY:-dev-service-key-change-me}
+      # No proxy stands in front of this container, so no forwarded address is believed.
+      TRUSTED_PROXY_HOPS: "0"
