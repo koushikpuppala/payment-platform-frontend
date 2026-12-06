@@ -489,6 +489,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/{id}/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reconcile a payment with the provider
+         * @description Asks the provider what happened to the payment's newest open attempt and settles it. Safe to repeat. Staff and admin, within their branches. Out of scope answers 404. A provider that cannot answer is 503.
+         */
+        post: operations["Payment_reconcilePayment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/{id}/review": {
         parameters: {
             query?: never;
@@ -1552,6 +1572,42 @@ export interface components {
              */
             requestId?: string;
             result: components["schemas"]["Readiness"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        ReconcileResult: {
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            attemptId: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            paymentId: string;
+            /**
+             * @description `nothing_to_do`: the attempt is already settled. `no_reference`: it never reached the provider. Otherwise what the provider said.
+             * @enum {string}
+             */
+            result: "nothing_to_do" | "no_reference" | "paid" | "pending" | "expired" | "failed";
+        };
+        ReconcileResultEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["ReconcileResult"];
             /** @example 200 */
             statusCode: number;
             /**
@@ -3461,6 +3517,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentStatusResultEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Payment_reconcilePayment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReconcileResultEnvelope"];
                 };
             };
             /** @description The request failed validation. */
