@@ -392,7 +392,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Search payments
+         * @description Payments in the caller's scope (a customer's own, a staff user's branches, all for an admin). Filters narrow it and never widen it.
+         */
+        get: operations["Payment_list"];
         put?: never;
         /**
          * Pay an invoice
@@ -417,6 +421,26 @@ export interface paths {
          * @description The payment status, its invoice and its newest attempt. Only the backend decides the status, from verified provider events. A payment outside the caller's scope answers 404, the same as a missing one.
          */
         get: operations["Payment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review one payment
+         * @description The payment, its invoice, every attempt with its failure, and the provider events (outcome only, never the payload). Staff and admin only. Out of scope answers 404.
+         */
+        get: operations["Payment_review"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1181,6 +1205,102 @@ export interface components {
             outstanding: components["schemas"]["Money"];
             status: components["schemas"]["InvoiceStatus"];
         };
+        PaymentReview: {
+            amount: components["schemas"]["Money"];
+            attempts: components["schemas"]["ReviewAttempt"][];
+            branchCode: string;
+            collected: components["schemas"]["Money"];
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            createdAt: string;
+            customerName: string;
+            events: components["schemas"]["ReviewEvent"][];
+            excess: components["schemas"]["Money"];
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            id: string;
+            invoice: components["schemas"]["ReviewInvoice"];
+            /** @description The sum of succeeded refunds only. */
+            refunded: components["schemas"]["Money"];
+            status: components["schemas"]["PaymentStatus"];
+        };
+        PaymentReviewEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["PaymentReview"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        PaymentRow: {
+            amount: components["schemas"]["Money"];
+            attemptCount: number;
+            /** @example MAIN */
+            branchCode: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            createdAt: string;
+            /** @example Asha Rao */
+            customerName: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            invoiceId: string;
+            /** @example INV-2026-0001 */
+            invoiceNumber: string;
+            latestAttemptStatus: components["schemas"]["AttemptStatus"] | null;
+            latestFailureCode: string | null;
+            latestGateway: components["schemas"]["Gateway"] | null;
+            status: components["schemas"]["PaymentStatus"];
+        };
+        PaymentRowPageEnvelope: {
+            /**
+             * @description Equals `pagination.total`.
+             * @example 20
+             */
+            count: number;
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            pagination: components["schemas"]["PaginationMeta"];
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["PaymentRow"][];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
         /** @enum {string} */
         PaymentStatus: "PENDING" | "PAID" | "FAILED" | "CANCELLED";
         PaymentStatusResult: {
@@ -1302,6 +1422,54 @@ export interface components {
             password: string;
             /** @description The token from the mailed link. It works once. */
             token: string;
+        };
+        ReviewAttempt: {
+            attemptNumber: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            completedAt: string | null;
+            failureCode: string | null;
+            failureMessage: string | null;
+            gateway: components["schemas"]["Gateway"];
+            providerReference: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            startedAt: string | null;
+            status: components["schemas"]["AttemptStatus"];
+        };
+        ReviewEvent: {
+            /** @example checkout.session.completed */
+            eventType: string;
+            /** @description True when the event was recorded as failed, so staff look at it first. */
+            flagged: boolean;
+            /** @example applied */
+            outcome: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            processedAt: string | null;
+            /** @example amount_mismatch */
+            processingError: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            receivedAt: string;
+        };
+        ReviewInvoice: {
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            id: string;
+            number: string;
+            outstanding: components["schemas"]["Money"];
+            status: components["schemas"]["InvoiceStatus"];
         };
         SessionTokens: {
             /** @description A signed token for `Authorization: Bearer`. Never keep it where browser scripts can read it. */
@@ -2680,6 +2848,92 @@ export interface operations {
             };
         };
     };
+    Payment_list: {
+        parameters: {
+            query?: {
+                /** @description Which page, from 1. */
+                page?: number;
+                /** @description Rows per page. Above the maximum is refused with 400, never clamped. */
+                limit?: number;
+                /** @description Start of the range, inclusive. ISO 8601 with Z or an offset. */
+                from?: string;
+                /** @description End of the range, exclusive. Must be later than `from`. */
+                to?: string;
+                sort?: "createdAt" | "status" | "-createdAt" | "-status";
+                status?: components["schemas"]["PaymentStatus"];
+                /** @description Invoice number, exact, any letter case. */
+                invoiceNumber?: string;
+                /** @description Matches any attempt of the payment, exactly. */
+                providerReference?: string;
+                /** @description Part of the customer name or email, any letter case. */
+                customer?: string;
+                /** @description Only `true` is accepted: payments with at least one failed attempt. */
+                hasFailedAttempt?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRowPageEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     Payment_create: {
         parameters: {
             query?: never;
@@ -2792,6 +3046,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentStatusResultEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Payment_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentReviewEnvelope"];
                 };
             };
             /** @description The request failed validation. */

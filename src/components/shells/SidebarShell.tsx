@@ -4,6 +4,7 @@ import { MAIN_ID, SkipLink } from 'components/shells/SkipLink'
 import { Wordmark } from 'components/shells/Wordmark'
 import { Badge } from 'components/ui/Badge'
 import { ThemeToggle } from 'components/ui/ThemeToggle'
+import { Suspense } from 'react'
 import type { SidebarShellProps } from 'types/components'
 
 /**
@@ -22,11 +23,16 @@ export const SidebarShell = ({ navItems, userMenu, areaLabel, children }: Sideba
 			<div>
 				<Badge tone='info'>{areaLabel}</Badge>
 			</div>
-			<NavLinks items={navItems} orientation='vertical' />
+			{/* The current path is request data on a page with a dynamic segment, so it sits in Suspense (Cache Components). */}
+			<Suspense fallback={null}>
+				<NavLinks items={navItems} orientation='vertical' />
+			</Suspense>
 		</aside>
 		<div className='flex min-w-0 flex-1 flex-col'>
 			<header className='flex h-14 items-center gap-2 border-b border-border bg-card px-4 md:px-6 lg:px-8'>
-				<MobileNav items={navItems} />
+				<Suspense fallback={null}>
+					<MobileNav items={navItems} />
+				</Suspense>
 				<div className='md:hidden'>
 					<Wordmark />
 				</div>
