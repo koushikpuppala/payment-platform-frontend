@@ -15,7 +15,8 @@ it('asks the backend for the list with the filters it was given', async () => {
 	vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ message: 'ok', result: [] })))
 	await listPayments({ status: 'FAILED', customer: 'asha' })
 
-	const url = new URL((vi.mocked(fetch).mock.calls[0]?.[0] as Request).url)
+	const [[request]] = vi.mocked(fetch).mock.calls as unknown as [[Request]]
+	const url = new URL(request.url)
 
 	expect(url.pathname).toBe('/api/v1/payments')
 	expect(url.searchParams.get('status')).toBe('FAILED')
@@ -29,9 +30,9 @@ it('asks for the review of one payment', async () => {
 	)
 	await getPaymentReview(STAFF_PAYMENT_ID)
 
-	expect(new URL((vi.mocked(fetch).mock.calls[0]?.[0] as Request).url).pathname).toBe(
-		`/api/v1/payments/${STAFF_PAYMENT_ID}/review`,
-	)
+	const [[request]] = vi.mocked(fetch).mock.calls as unknown as [[Request]]
+
+	expect(new URL(request.url).pathname).toBe(`/api/v1/payments/${STAFF_PAYMENT_ID}/review`)
 })
 
 it('answers NOT_FOUND for a backend 404, and for a bad id without calling the backend', async () => {

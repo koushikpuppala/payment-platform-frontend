@@ -45,7 +45,7 @@ it('shows a gateway with its state, and posts the gateway name, the switch and t
 it('disables the switch and says why when the server has no keys for a gateway', () => {
 	render(<GatewayForm gateway={cashfree} />)
 
-	expect((screen.getByLabelText('Enabled') as HTMLInputElement).disabled).toBe(true)
+	expect(screen.getByRole('checkbox', { name: 'Enabled' }).hasAttribute('data-disabled')).toBe(true)
 	expect(screen.getByText('No provider keys on this server')).toBeTruthy()
 })
 
@@ -65,7 +65,9 @@ it('posts the payment id to reconcile, and shows the result', async () => {
 	render(<ReconcileButton paymentId={REVIEW.id} />)
 	await userEvent.click(screen.getByRole('button', { name: 'Reconcile with the provider' }))
 
-	expect((actions.reconcilePayment.mock.calls[0]?.[1] as FormData).get('paymentId')).toBe(REVIEW.id)
+	const [[, form]] = actions.reconcilePayment.mock.calls as unknown as [[unknown, FormData]]
+
+	expect(form.get('paymentId')).toBe(REVIEW.id)
 	expect(await screen.findByText(/Checked with the provider/)).toBeTruthy()
 })
 
@@ -92,6 +94,47 @@ it('offers only succeeded attempts to refund, with a hidden payment id and key, 
 		/>,
 	)
 	expect(container.querySelector('form')).toBeNull()
+})
+
+it('keeps what the admin typed in the refund form after a refusal, and clears the amount after a start', async () => {
+	const succeeded = { ...ATTEMPT, status: 'SUCCEEDED' as const }
+
+	actions.createRefund.mockResolvedValueOnce({
+		error: { code: 'REFUND_EXCEEDS_REFUNDABLE', message: 'Too much.' },
+		fieldErrors: { amount: 'Enter an amount like 250' },
+	})
+	render(
+		<RefundForm paymentId={REVIEW.id} attempts={[succeeded]} currency='INR' idempotencyKey={KEY} />,
+	)
+	await userEvent.type(screen.getByLabelText('Amount (INR)'), '999')
+	await userEvent.selectOptions(screen.getByLabelText('Reason'), 'OTHER')
+	await userEvent.click(screen.getByRole('button', { name: 'Start refund' }))
+
+	expect(await screen.findByText('Too much.')).toBeTruthy()
+	expect((screen.getByLabelText('Amount (INR)') as HTMLInputElement).value).toBe('999')
+	expect((screen.getByLabelText('Reason') as HTMLSelectElement).value).toBe('OTHER')
+
+	actions.createRefund.mockResolvedValueOnce({ done: true })
+	await userEvent.click(screen.getByRole('button', { name: 'Start refund' }))
+
+	expect(await screen.findByText(/The refund was started/)).toBeTruthy()
+	expect((screen.getByLabelText('Amount (INR)') as HTMLInputElement).value).toBe('')
+})
+
+it('keeps the weight the admin typed in the gateway form after a refusal', async () => {
+	actions.updateGateway.mockResolvedValueOnce({
+		error: { code: 'UNPROCESSABLE', message: 'Not saved.' },
+	})
+	render(<GatewayForm gateway={stripe} />)
+
+	const weight = screen.getByLabelText('Weight (0 to 100)') as HTMLInputElement
+
+	await userEvent.clear(weight)
+	await userEvent.type(weight, '40')
+	await userEvent.click(screen.getByRole('button', { name: 'Save stripe' }))
+
+	expect(await screen.findByText('Not saved.')).toBeTruthy()
+	expect((screen.getByLabelText('Weight (0 to 100)') as HTMLInputElement).value).toBe('40')
 })
 
 it('has no accessibility violations', async () => {

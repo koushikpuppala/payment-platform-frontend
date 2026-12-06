@@ -17,7 +17,7 @@ export const ReconcileButton = ({ paymentId }: ReconcileButtonProps) => {
 		<form action={formAction} className='flex flex-col gap-3'>
 			<input type='hidden' name='paymentId' value={paymentId} />
 			{state.done ? (
-				<Alert tone='success' title='Checked with the provider. The status above is up to date.' />
+				<Alert tone='success' title={state.outcome ?? 'Checked with the provider.'} />
 			) : null}
 			{state.error ? <Alert tone='danger' title={state.error.message} /> : null}
 			<div>

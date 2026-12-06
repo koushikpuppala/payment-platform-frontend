@@ -27,6 +27,7 @@ export const TextField = ({
 	multiline,
 	disabled,
 	autoComplete,
+	inputMode,
 }: TextFieldProps) => {
 	const [revealed, setRevealed] = useState(false)
 	const isPassword = type === 'password' && !multiline
@@ -40,6 +41,7 @@ export const TextField = ({
 					name={name}
 					value={value}
 					autoComplete={autoComplete}
+					inputMode={inputMode}
 					invalid={Boolean(error)}
 					onChange={event => onChange(event.target.value)}
 				/>
@@ -50,6 +52,7 @@ export const TextField = ({
 						type={isPassword && revealed ? 'text' : type}
 						value={value}
 						autoComplete={autoComplete}
+						inputMode={inputMode}
 						invalid={Boolean(error)}
 						className={isPassword ? 'pr-12' : undefined}
 						onChange={event => onChange(event.target.value)}

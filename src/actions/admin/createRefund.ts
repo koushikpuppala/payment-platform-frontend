@@ -1,6 +1,6 @@
 'use server'
 
-import { adminPaymentPath } from 'constants/routes'
+import { adminPaymentPath, staffPaymentPath } from 'constants/routes'
 import { call } from 'lib/apiCall'
 import { api } from 'lib/apiClient'
 import { messageForAdminCode } from 'lib/adminMessages'
@@ -46,7 +46,9 @@ export const createRefund = async (
 			error: { code: result.code, message: messageForAdminCode(result.code, result.message) },
 		}
 
+	// Staff hold the refund permission too (spec 0008 F-AC-5), so both review pages are refreshed.
 	revalidatePath(adminPaymentPath(parsed.data.paymentId))
+	revalidatePath(staffPaymentPath(parsed.data.paymentId))
 
 	return { done: true }
 }

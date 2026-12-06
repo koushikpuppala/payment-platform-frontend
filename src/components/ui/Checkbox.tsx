@@ -13,10 +13,12 @@ export const Checkbox = ({
 	onChange,
 	disabled,
 	name,
+	value,
 }: ToggleFieldProps) => (
 	<Field disabled={disabled} className='flex items-start gap-3'>
 		<HeadlessCheckbox
 			name={name}
+			value={value}
 			checked={checked}
 			onChange={onChange}
 			aria-invalid={error ? true : undefined}

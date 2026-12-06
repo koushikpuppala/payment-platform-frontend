@@ -44,6 +44,8 @@ export type TextFieldProps = {
 	disabled?: boolean
 	/** The browser autofill hint: `email`, `current-password`, `new-password`, `name`. */
 	autoComplete?: string
+	/** The keyboard a phone shows, such as `decimal` for an amount. */
+	inputMode?: 'text' | 'numeric' | 'decimal'
 }
 
 export type InputProps = ComponentProps<'input'> & {
@@ -79,6 +81,8 @@ export type ToggleFieldProps = {
 	onChange: (checked: boolean) => void
 	disabled?: boolean
 	name?: string
+	/** What the form posts when checked. A native checkbox posts `on`; a filter posts `true`. */
+	value?: string
 }
 
 export type FieldErrorProps = {

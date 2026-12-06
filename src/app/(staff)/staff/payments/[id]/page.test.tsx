@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 	}),
 }))
 
+vi.mock('actions/admin/createRefund', () => ({ createRefund: vi.fn() }))
 vi.mock('actions/auth/requireUser', () => ({ requireUser: mocks.requireUser }))
 vi.mock('actions/staffPayments/getPaymentReview', () => ({
 	getPaymentReview: mocks.getPaymentReview,
@@ -48,4 +49,16 @@ it('asks for the not found page when the payment is out of branch, and loads not
 
 	expect(screen.getByRole('alert').textContent).toContain('You are still signed in')
 	expect(mocks.getPaymentReview).not.toHaveBeenCalled()
+})
+
+it('offers a refund form when the payment has a succeeded attempt, because staff may refund (spec 0008 F-AC-5)', async () => {
+	const succeeded = {
+		...REVIEW,
+		attempts: REVIEW.attempts.map(a => ({ ...a, status: 'SUCCEEDED' as const })),
+	}
+
+	mocks.getPaymentReview.mockResolvedValue({ ok: true, result: succeeded, message: 'ok' })
+	render(await StaffPaymentPage(props))
+
+	expect(screen.getByRole('form', { name: 'Refund' })).toBeTruthy()
 })

@@ -1,5 +1,6 @@
 'use server'
 
+import { RECONCILE_OUTCOME_FALLBACK, RECONCILE_OUTCOME_MESSAGES } from 'constants/admin'
 import { adminPaymentPath } from 'constants/routes'
 import { call } from 'lib/apiCall'
 import { api } from 'lib/apiClient'
@@ -37,5 +38,8 @@ export const reconcilePayment = async (
 
 	revalidatePath(adminPaymentPath(parsed.data.paymentId))
 
-	return { done: true }
+	return {
+		done: true,
+		outcome: RECONCILE_OUTCOME_MESSAGES[result.result.result] ?? RECONCILE_OUTCOME_FALLBACK,
+	}
 }

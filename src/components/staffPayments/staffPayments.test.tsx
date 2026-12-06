@@ -48,7 +48,9 @@ it('has a plain GET filter form that keeps the values it was given', () => {
 	expect(form.method).toBe('get')
 	expect((screen.getByLabelText('Customer') as HTMLInputElement).value).toBe('asha')
 	expect((screen.getByLabelText('Status') as HTMLSelectElement).value).toBe('FAILED')
-	expect((screen.getByLabelText('Had a failed attempt') as HTMLInputElement).checked).toBe(true)
+	expect(
+		screen.getByRole('checkbox', { name: 'Had a failed attempt' }).getAttribute('aria-checked'),
+	).toBe('true')
 })
 
 it('has no accessibility violations', async () => {
