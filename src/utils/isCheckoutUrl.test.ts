@@ -1,13 +1,16 @@
-// covers: spec 0006 child 0002 AC-8 (the redirect allow list)
+// covers: spec 0006 child 0002 AC-8 (the redirect allow list), spec 0007 child 0004 AC-9
 import { expect, it } from 'vitest'
 import { isCheckoutUrl } from './isCheckoutUrl'
 
-it('accepts an address on Stripe checkout', () => {
+it('accepts an address on Stripe checkout and on a Razorpay short link', () => {
 	expect(isCheckoutUrl('https://checkout.stripe.com/c/pay/cs_test_1')).toBe(true)
+	expect(isCheckoutUrl('https://rzp.io/i/abc123')).toBe(true)
 })
 
 it.each([
 	'http://checkout.stripe.com/c/pay/x',
+	'http://rzp.io/i/abc',
+	'https://rzp.io.evil.example/i/abc',
 	'https://checkout.stripe.com.evil.example/c/pay/x',
 	'https://evil.example/https://checkout.stripe.com/',
 	'//checkout.stripe.com/c/pay/x',
