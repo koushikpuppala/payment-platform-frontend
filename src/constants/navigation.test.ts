@@ -1,7 +1,7 @@
 // covers: AC-8
 import { describe, expect, it } from 'vitest'
 import type { IconName } from 'types/navigation'
-import { NAV_ITEMS, PLACEHOLDER_USER, SHELL_NAMES } from './navigation'
+import { NAV_ITEMS, SHELL_NAMES } from './navigation'
 import { ROUTES } from './routes'
 
 const ICONS: IconName[] = [
@@ -61,8 +61,4 @@ describe('the links of each shell', () => {
 
 it('lists the four shells in the order the gallery shows them', () => {
 	expect([...SHELL_NAMES]).toEqual(['customer', 'staff', 'admin', 'auth'])
-})
-
-it('uses a placeholder user until sign in lands, one that cannot pass for a real person', () => {
-	expect(PLACEHOLDER_USER).toEqual({ name: 'Guest', roleLabel: 'Not signed in' })
 })

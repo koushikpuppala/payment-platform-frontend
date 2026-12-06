@@ -28,6 +28,34 @@
       "source": "aksuharun/skills",
       "sourceType": "github"
     },
+    "nextjs-16-async-apis": {
+      "commit": "d2afbe4294342da1e04a9d7ab0dccf441aad5d52",
+      "computedHash": "8dc49feb771cece91cb55d3d21fc547aa3dbb2bc7e4f808a27f885878c271e0b",
+      "skillPath": "Skill+SubAgents/skills/claude-nextjs-skills/nextjs-16-async-apis/SKILL.md",
+      "source": "MuhammedSuhaib/LevelUpSpeckit-Plus",
+      "sourceType": "github"
+    },
+    "nextjs-16-proxy-patterns": {
+      "commit": "d2afbe4294342da1e04a9d7ab0dccf441aad5d52",
+      "computedHash": "dca07a1a552ed9d266a91f0c428a2bc2305d5179ea59b9a673cb3a508f77ac24",
+      "skillPath": "Skill+SubAgents/skills/claude-nextjs-skills/nextjs-16-proxy-patterns/SKILL.md",
+      "source": "MuhammedSuhaib/LevelUpSpeckit-Plus",
+      "sourceType": "github"
+    },
+    "nextjs-authentication": {
+      "commit": "fe73fb33a09ee6562eeec7415a3f9a3bcf795177",
+      "computedHash": "2d05313289f10d379c5aed0300ba278ef048a8d195454179bf73c9ef0037eb6c",
+      "skillPath": "plugins/developer-kit-typescript/skills/nextjs-authentication/SKILL.md",
+      "source": "giuseppe-trisciuoglio/developer-kit",
+      "sourceType": "github"
+    },
+    "nextjs-server-actions": {
+      "commit": "5a1b1123b9e50aa9a66a61005ca6fe012cc7442d",
+      "computedHash": "2cc6e9fbf275343e53b1d8acf8e313619ece51c416a2ff6d9991b5578367c70c",
+      "skillPath": "plugins/nextjs-master/skills/nextjs-server-actions/SKILL.md",
+      "source": "JosiahSiegel/claude-plugin-marketplace",
+      "sourceType": "github"
+    },
     "openapi-fetch": {
       "commit": "eecc590cb010cb97f5a77618a80b8640f37aaa5c",
       "computedHash": "a5ccdf16de48dfbd88cc26122f60d66b0b0b100351b3b7a9a082ae3ee9082a57",

@@ -84,6 +84,64 @@ it('shows the error with an icon, so colour is not the only signal', () => {
 	expect(screen.getByLabelText('Title').className).toContain('data-invalid:border-danger')
 })
 
+// covers: spec 0005 AC-20 (a show or hide button on the password field)
+it('adds a show or hide button to a password field only, and it flips the input type', async () => {
+	render(
+		<>
+			<TextField
+				label='Password'
+				name='password'
+				type='password'
+				value='secret'
+				onChange={vi.fn()}
+			/>
+			<TextField label='Email' name='email' type='email' value='' onChange={vi.fn()} />
+		</>,
+	)
+
+	const field = screen.getByLabelText('Password') as HTMLInputElement
+	const button = screen.getByRole('button', { name: 'Show password' })
+
+	expect(screen.getAllByRole('button')).toHaveLength(1)
+	expect(field.type).toBe('password')
+	expect(button.getAttribute('type')).toBe('button')
+	expect(button.getAttribute('aria-pressed')).toBe('false')
+
+	await userEvent.click(button)
+
+	expect(field.type).toBe('text')
+	expect(button.getAttribute('aria-pressed')).toBe('true')
+	// The label stays the same: the pressed state says what it does now.
+	expect(screen.getByRole('button', { name: 'Show password' })).toBe(button)
+
+	await userEvent.click(button)
+
+	expect(field.type).toBe('password')
+})
+
+it('keeps the label tied to the input, not the button, when the field has a show button', () => {
+	render(<TextField label='Password' name='password' type='password' value='' onChange={vi.fn()} />)
+
+	expect(screen.getByLabelText('Password').tagName).toBe('INPUT')
+})
+
+it('disables the show button with the field', () => {
+	render(
+		<TextField
+			label='Password'
+			name='password'
+			type='password'
+			value=''
+			onChange={vi.fn()}
+			disabled
+		/>,
+	)
+
+	expect(
+		(screen.getByRole('button', { name: 'Show password' }) as HTMLButtonElement).disabled,
+	).toBe(true)
+})
+
 it('has no accessibility violations in any state', async () => {
 	render(
 		<>
@@ -91,6 +149,7 @@ it('has no accessibility violations in any state', async () => {
 			<TextField label='Note' name='note' value='' onChange={vi.fn()} multiline />
 			<TextField label='Title' name='title' value='' onChange={vi.fn()} error='Required.' />
 			<TextField label='Currency' name='currency' value='INR' onChange={vi.fn()} disabled />
+			<TextField label='Password' name='password' type='password' value='' onChange={vi.fn()} />
 		</>,
 	)
 

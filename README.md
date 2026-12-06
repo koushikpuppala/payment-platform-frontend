@@ -85,13 +85,16 @@ Listed in `.env.example`. All of them are server only (none starts with `NEXT_PU
 | ----------------- | -------------------------------------------------------------- |
 | `BACKEND_URL`     | where the NestJS API listens (default `http://localhost:8080`) |
 | `BACKEND_API_KEY` | only when the backend has `API_KEY` set                        |
+| `TRUSTED_PROXY_HOPS` | how many proxies stand in front of this server and add to `X-Forwarded-For`. **Required in production** (the server refuses to start without it). `0` means believe nothing, and then every customer shares one rate limit address at the backend |
 
 ## Docker
 
 ```bash
 docker build -t nextjs-template .
-docker run -p 3000:3000 -e BACKEND_URL=http://host.docker.internal:8080 nextjs-template
+docker run -p 3000:3000 -e BACKEND_URL=http://host.docker.internal:8080 -e TRUSTED_PROXY_HOPS=0 nextjs-template
 ```
+
+The image runs in production mode, so it needs `TRUSTED_PROXY_HOPS`. Use `0` for a local demo. Behind a load balancer or proxy that adds to `X-Forwarded-For`, set the number of such proxies (1 for one). Never set a value above 0 when browsers can reach this server directly: a browser could then write the header itself and dodge the sign in rate limits.
 
 ## Releases
 

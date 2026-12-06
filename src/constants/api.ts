@@ -6,3 +6,10 @@ export const API_KEY = process.env.BACKEND_API_KEY ?? ''
 
 /** The backend's readiness check: answers only when PostgreSQL and Redis are reachable. */
 export const HEALTH_READY_PATH = '/api/health/ready'
+
+/**
+ * How long the Next server waits for the backend before it gives up (spec 0005 AC-18). A backend that accepts a
+ * connection and then never answers would otherwise block every page, since `proxy.ts` waits for a refresh before it
+ * renders. A call that gives up counts as a network failure.
+ */
+export const BACKEND_TIMEOUT_MS = 5_000

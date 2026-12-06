@@ -1,8 +1,13 @@
 import 'server-only'
-import { API_KEY, BASE_API_URL } from 'constants/api'
+import { API_KEY, BACKEND_TIMEOUT_MS, BASE_API_URL } from 'constants/api'
+import { ACCESS_COOKIE } from 'constants/auth'
+import { cookies, headers } from 'next/headers'
+import { connection } from 'next/server'
 import createClient from 'openapi-fetch'
 import type { ApiResponse } from 'types/api'
 import type { paths } from 'types/openapi.generated'
+import { rawBackendFetch } from 'lib/rawBackendFetch'
+import { buildForwardedHeaders } from 'utils/forwardedHeaders'
 import { errorResponse } from 'utils/response'
 
 /**
@@ -20,6 +25,12 @@ export const apiFetch = async <T>(
 			...init,
 			// Always ask the backend; its own Redis cache already keeps this fast.
 			cache: 'no-store',
+			// A backend that never answers must not hang the page (spec 0005 AC-18). Giving up throws, and the catch
+			// below answers with the same unreachable message.
+			signal: AbortSignal.any([
+				...(init.signal ? [init.signal] : []),
+				AbortSignal.timeout(BACKEND_TIMEOUT_MS),
+			]),
 			headers: {
 				'content-type': 'application/json',
 				...(API_KEY ? { 'x-api-key': API_KEY } : {}),
@@ -38,30 +49,23 @@ export const apiFetch = async <T>(
 }
 
 /**
- * The `fetch` the typed client uses. It adds the service key, never lets Next cache the answer, and turns
- * a network failure into a synthetic 503 with the code NETWORK_ERROR (a code only this client makes up), so
- * a caller handles one error shape whether the backend answered or not.
+ * The `fetch` the typed client uses: `rawBackendFetch` plus who is asking. It adds `Authorization: Bearer` from the
+ * `pp_access` cookie and the forwarded address, user agent and request id of the incoming request (spec 0005
+ * AC-14, AC-21). It reads `cookies()` and `headers()`, so it only works inside a request, and a page that calls
+ * the backend through it needs a `Suspense` boundary. A refresh must not use it: see `refreshSession`.
  */
 export const backendFetch = async (request: Request): Promise<Response> => {
-	try {
-		const headers = new Headers(request.headers)
+	// The request id is a fresh random value on every call. `connection()` says this call belongs to a real request,
+	// so Next does not try to prerender it and flag the value as unstable.
+	await connection()
 
-		if (API_KEY) headers.set('x-api-key', API_KEY)
+	const [store, incoming] = await Promise.all([cookies(), headers()])
+	const extra = new Headers(buildForwardedHeaders(incoming))
+	const access = store.get(ACCESS_COOKIE)?.value
 
-		return await fetch(new Request(request, { headers }), { cache: 'no-store' })
-	} catch {
-		return Response.json(
-			{
-				message: 'Could not reach the API. Is the backend running?',
-				error: true,
-				code: 'NETWORK_ERROR',
-				statusCode: 503,
-				timestamp: new Date().toISOString(),
-				endpoint: `${request.method} ${new URL(request.url).pathname}`,
-			},
-			{ status: 503 },
-		)
-	}
+	if (access) extra.set('authorization', `Bearer ${access}`)
+
+	return rawBackendFetch(request, extra)
 }
 
 /** The typed client: every route, parameter and answer comes from the backend's committed openapi.json. */

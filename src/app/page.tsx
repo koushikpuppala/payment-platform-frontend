@@ -1,8 +1,13 @@
 import { Suspense } from 'react'
+import { RedirectSignedIn } from 'components/auth/RedirectSignedIn'
 import { BackendStatus } from 'components/status/BackendStatus'
 
 const Home = () => (
 	<main className='mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-16'>
+		{/* A signed in visitor is sent to the first page of their role. Nobody else waits for this. */}
+		<Suspense fallback={null}>
+			<RedirectSignedIn />
+		</Suspense>
 		<header className='flex flex-col gap-2'>
 			<h1 className='text-4xl font-semibold tracking-tight'>Payment Platform</h1>
 			<p className='text-lg text-muted-foreground'>

@@ -2,6 +2,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { call } from './apiCall'
 import { api } from './apiClient'
 
+// `backendFetch` reads who is asking from the request in flight. These tests run outside one, with nobody signed in.
+vi.mock('next/headers', () => ({
+	cookies: async () => ({ get: () => undefined }),
+	headers: async () => new Headers(),
+}))
+
 afterEach(() => vi.unstubAllGlobals())
 
 const answer = (body: unknown, status = 200, headers: Record<string, string> = {}) =>

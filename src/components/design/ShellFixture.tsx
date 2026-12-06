@@ -1,6 +1,7 @@
 import { AuthDemoBody } from 'components/design/AuthDemoBody'
 import { SHELL_USERS, shellNav } from 'components/design/fixtures'
 import { ShellDemoBody } from 'components/design/ShellDemoBody'
+import { UserBadge } from 'components/shells/UserBadge'
 import { AdminShell } from 'components/shells/AdminShell'
 import { AuthShell } from 'components/shells/AuthShell'
 import { CustomerShell } from 'components/shells/CustomerShell'
@@ -17,7 +18,11 @@ export const ShellFixture = ({ shell }: ShellFixtureProps) => {
 		)
 	}
 
-	const props = { navItems: shellNav(shell), user: SHELL_USERS[shell] }
+	// The gallery has no session, so it draws the user badge directly. The real layouts pass `UserMenu`.
+	const props = {
+		navItems: shellNav(shell),
+		userMenu: <UserBadge user={SHELL_USERS[shell]} />,
+	}
 	const Shell = { customer: CustomerShell, staff: StaffShell, admin: AdminShell }[shell]
 
 	return (

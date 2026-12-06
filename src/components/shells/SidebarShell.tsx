@@ -1,7 +1,6 @@
 import { MobileNav } from 'components/shells/MobileNav'
 import { NavLinks } from 'components/shells/NavLinks'
 import { MAIN_ID, SkipLink } from 'components/shells/SkipLink'
-import { UserBadge } from 'components/shells/UserBadge'
 import { Wordmark } from 'components/shells/Wordmark'
 import { Badge } from 'components/ui/Badge'
 import { ThemeToggle } from 'components/ui/ThemeToggle'
@@ -11,7 +10,7 @@ import type { SidebarShellProps } from 'types/components'
  * The frame staff and admin share: a left sidebar from `md` up, a top bar, a wide content area.
  * Compact density, so many payments fit on one screen. Below `md` the sidebar becomes the drawer.
  */
-export const SidebarShell = ({ navItems, user, areaLabel, children }: SidebarShellProps) => (
+export const SidebarShell = ({ navItems, userMenu, areaLabel, children }: SidebarShellProps) => (
 	<div
 		data-density='compact'
 		className='flex min-h-screen bg-background text-(length:--text-body) text-foreground'>
@@ -35,7 +34,7 @@ export const SidebarShell = ({ navItems, user, areaLabel, children }: SidebarShe
 					<div className='hidden md:block'>
 						<ThemeToggle />
 					</div>
-					<UserBadge user={user} />
+					{userMenu}
 				</div>
 			</header>
 			<main

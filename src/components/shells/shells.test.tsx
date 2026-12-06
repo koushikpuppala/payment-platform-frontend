@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { render, screen, waitFor, within } from '@testing-library/react'
+import axe from 'axe-core'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -13,6 +14,7 @@ import { AdminShell } from './AdminShell'
 import { AuthShell } from './AuthShell'
 import { CustomerShell } from './CustomerShell'
 import { StaffShell } from './StaffShell'
+import { UserBadge } from './UserBadge'
 
 let pathname = '/'
 
@@ -31,7 +33,7 @@ const NAVIGATION_SHELLS = [
 		name: 'customer',
 		density: 'comfortable',
 		draw: (): ReactElement => (
-			<CustomerShell navItems={NAV_ITEMS.customer} user={USER}>
+			<CustomerShell navItems={NAV_ITEMS.customer} userMenu={<UserBadge user={USER} />}>
 				{page}
 			</CustomerShell>
 		),
@@ -41,7 +43,7 @@ const NAVIGATION_SHELLS = [
 		name: 'staff',
 		density: 'compact',
 		draw: (): ReactElement => (
-			<StaffShell navItems={NAV_ITEMS.staff} user={USER}>
+			<StaffShell navItems={NAV_ITEMS.staff} userMenu={<UserBadge user={USER} />}>
 				{page}
 			</StaffShell>
 		),
@@ -51,7 +53,7 @@ const NAVIGATION_SHELLS = [
 		name: 'admin',
 		density: 'compact',
 		draw: (): ReactElement => (
-			<AdminShell navItems={NAV_ITEMS.admin} user={USER}>
+			<AdminShell navItems={NAV_ITEMS.admin} userMenu={<UserBadge user={USER} />}>
 				{page}
 			</AdminShell>
 		),
@@ -105,7 +107,7 @@ it('marks only the overview on the admin overview page, and only Payments on its
 	pathname = '/admin'
 
 	const { unmount } = render(
-		<AdminShell navItems={NAV_ITEMS.admin} user={USER}>
+		<AdminShell navItems={NAV_ITEMS.admin} userMenu={<UserBadge user={USER} />}>
 			{page}
 		</AdminShell>,
 	)
@@ -116,7 +118,7 @@ it('marks only the overview on the admin overview page, and only Payments on its
 
 	pathname = '/admin/payments'
 	render(
-		<AdminShell navItems={NAV_ITEMS.admin} user={USER}>
+		<AdminShell navItems={NAV_ITEMS.admin} userMenu={<UserBadge user={USER} />}>
 			{page}
 		</AdminShell>,
 	)
@@ -210,6 +212,20 @@ it('draws the auth shell as a centred card with the theme switch in the corner a
 	await expectNoAxeViolations()
 })
 
+// covers: spec 0005 AC-20 (found by a real browser axe run: the unit helper switches the `region` rule off)
+it('keeps every piece of the auth shell inside a landmark: the wordmark and theme switch are in the banner', async () => {
+	render(<AuthShell>{page}</AuthShell>)
+
+	const banner = screen.getByRole('banner')
+
+	expect(within(banner).getByRole('link', { name: /payment platform/i })).toBeTruthy()
+	expect(within(banner).getByRole('radiogroup', { name: 'Colour theme' })).toBeTruthy()
+
+	const results = await axe.run(document.body, { runOnly: ['region'] })
+
+	expect(results.violations.map(violation => violation.id)).toEqual([])
+})
+
 it('shows the same wordmark in every shell', () => {
 	for (const ui of [
 		NAVIGATION_SHELLS[0].draw(),
@@ -241,7 +257,7 @@ it('renders for any props and holds no sign in, role or session logic', () => {
 	}
 
 	render(
-		<CustomerShell navItems={[]} user={{ name: '', roleLabel: '' }}>
+		<CustomerShell navItems={[]} userMenu={null}>
 			{page}
 		</CustomerShell>,
 	)
