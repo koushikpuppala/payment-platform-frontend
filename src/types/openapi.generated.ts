@@ -345,6 +345,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/gateways/{gateway}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a gateway on or off and set its weight
+         * @description An enabled gateway needs a weight above 0 and provider keys on this server. The last enabled gateway cannot be switched off. Applies to the next attempt.
+         */
+        put: operations["Gateway_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices": {
         parameters: {
             query?: never;
@@ -511,6 +531,26 @@ export interface paths {
          * @description Suspending ends every session of the user at once. You cannot change your own status or suspend the last active admin. A customer id answers 404.
          */
         patch: operations["User_setStatus"];
+        trace?: never;
+    };
+    "/api/v1/webhooks/cashfree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cashfree webhook
+         * @description Called by Cashfree. `x-webhook-signature` is the base64 HMAC SHA256 of `x-webhook-timestamp` plus the exact request bytes, and the timestamp must be within five minutes. A missing or wrong signature answers 400 and changes nothing. A repeated event answers 200 and changes nothing.
+         */
+        post: operations["Webhook_cashfree"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/webhooks/razorpay": {
@@ -861,14 +901,36 @@ export interface components {
         /** @enum {string} */
         Gateway: "STRIPE" | "RAZORPAY" | "CASHFREE";
         GatewayConfig: {
+            /** @description True when this deployment has the provider keys, so it can take payments. */
+            available: boolean;
             /** @example true */
             enabled: boolean;
             gateway: components["schemas"]["Gateway"];
+            health: components["schemas"]["GatewayHealth"];
             /**
-             * @description The share of traffic among enabled gateways. Changing it arrives in row 17.
+             * @description The share of INR traffic among enabled, healthy gateways. 0 when disabled.
              * @example 100
              */
             weight: number;
+        };
+        GatewayConfigEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["GatewayConfig"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
         };
         GatewayConfigPageEnvelope: {
             /**
@@ -895,6 +957,25 @@ export interface components {
              */
             timestamp: string;
         };
+        GatewayHealth: {
+            /** @example 0 */
+            consecutiveFailures: number;
+            /** @example timeout */
+            lastErrorCode: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            lastFailureAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            lastSuccessAt: string | null;
+            status: components["schemas"]["GatewayHealthStatus"];
+        };
+        /** @enum {string} */
+        GatewayHealthStatus: "HEALTHY" | "DEGRADED" | "DOWN";
         HealthStatus: {
             /**
              * @example ok
@@ -1514,6 +1595,11 @@ export interface components {
         UpdateBranchRequest: {
             active?: boolean;
             name?: string;
+        };
+        UpdateGatewayRequest: {
+            enabled: boolean;
+            /** @description Above 0 when enabled, 0 when disabled. */
+            weight: number;
         };
         UpdateUserStatusRequest: {
             status: components["schemas"]["UserStatus"];
@@ -2725,6 +2811,79 @@ export interface operations {
             };
         };
     };
+    Gateway_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                gateway: components["schemas"]["Gateway"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGatewayRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatewayConfigEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     Invoice_list: {
         parameters: {
             query?: {
@@ -3464,6 +3623,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Webhook_cashfree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. `result` is always null. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NullEnvelope"];
                 };
             };
             /** @description Unexpected failure. The text is always `Internal Server Error`. */
