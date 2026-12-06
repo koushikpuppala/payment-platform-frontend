@@ -10,6 +10,8 @@ export type PayFormState = {
 }
 
 export type PayInvoiceFormProps = {
+	/** The button text. Defaults to `Pay now`. */
+	label?: string
 	invoiceId: string
 	/** A UUID made when the page rendered, so a double click or a retry is one payment. */
 	idempotencyKey: string
@@ -20,6 +22,8 @@ export type PaymentStatusResult = components['schemas']['PaymentStatusResult']
 
 export type PaymentStatusViewProps = {
 	payment: PaymentStatusResult
+	/** A UUID made when the page rendered. It becomes the idempotency key of the Try again form. */
+	idempotencyKey: string
 }
 
 export type PaymentPollerProps = {

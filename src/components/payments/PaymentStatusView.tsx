@@ -1,3 +1,4 @@
+import { PayInvoiceForm } from 'components/payments/PayInvoiceForm'
 import { PaymentStatusPoller } from 'components/payments/PaymentStatusPoller'
 import { Alert } from 'components/ui/Alert'
 import { Amount } from 'components/ui/Amount'
@@ -13,7 +14,7 @@ import type { PaymentStatusViewProps } from 'types/payment'
  * rendered: nothing in the address bar can change it. Paid, failed and pending each say one clear thing, and a
  * pending payment adds the polling component and a plain refresh link that works without JavaScript.
  */
-export const PaymentStatusView = ({ payment }: PaymentStatusViewProps) => (
+export const PaymentStatusView = ({ payment, idempotencyKey }: PaymentStatusViewProps) => (
 	<>
 		<PageHeader
 			title='Payment'
@@ -33,12 +34,20 @@ export const PaymentStatusView = ({ payment }: PaymentStatusViewProps) => (
 			) : null}
 			{payment.status === 'FAILED' ? (
 				<Alert tone='danger' title='The payment did not go through'>
-					You have not been charged for this attempt.{' '}
-					<Link
-						href={invoicePath(payment.invoice.id)}
-						className='font-medium underline underline-offset-2'>
-						Try again
-					</Link>
+					<span>You have not been charged for this attempt.</span>
+					{payment.invoice.status === 'OPEN' ? (
+						<PayInvoiceForm
+							invoiceId={payment.invoice.id}
+							idempotencyKey={idempotencyKey}
+							label='Try again'
+						/>
+					) : (
+						<Link
+							href={invoicePath(payment.invoice.id)}
+							className='font-medium underline underline-offset-2'>
+							Back to the invoice
+						</Link>
+					)}
 				</Alert>
 			) : null}
 			{payment.status === 'CANCELLED' ? (

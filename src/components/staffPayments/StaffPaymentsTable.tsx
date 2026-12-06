@@ -41,6 +41,18 @@ const COLUMNS: DataTableColumn<PaymentRow>[] = [
 		cell: ({ row }) => <Amount money={row.original.amount} className='font-medium' />,
 	},
 	{
+		accessorKey: 'excess',
+		header: 'Excess',
+		meta: RIGHT,
+		enableSorting: false,
+		cell: ({ row }) =>
+			row.original.excess.amount > 0 ? (
+				<Amount money={row.original.excess} className='font-medium' />
+			) : (
+				<span className='text-muted-foreground'>None</span>
+			),
+	},
+	{
 		accessorKey: 'status',
 		header: 'Status',
 		cell: ({ row }) => <StatusBadge kind='payment' status={row.original.status} />,

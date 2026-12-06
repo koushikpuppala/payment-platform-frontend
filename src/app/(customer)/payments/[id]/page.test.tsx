@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('actions/auth/requireUser', () => ({ requireUser: mocks.requireUser }))
+vi.mock('actions/payments/createPayment', () => ({ createPayment: vi.fn() }))
 vi.mock('actions/payments/getPayment', () => ({ getPayment: mocks.getPayment }))
 vi.mock('next/navigation', () => ({
 	useRouter: () => ({ refresh: mocks.refresh }),
