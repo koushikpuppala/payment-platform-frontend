@@ -1,3 +1,4 @@
+import { PayInvoiceForm } from 'components/payments/PayInvoiceForm'
 import { Amount } from 'components/ui/Amount'
 import { Card, CardContent, CardHeader, CardTitle } from 'components/ui/Card'
 import { PageHeader } from 'components/ui/PageHeader'
@@ -7,8 +8,11 @@ import { ROUTES } from 'constants/routes'
 import type { InvoiceDetailViewProps, InvoiceFieldProps } from 'types/invoice'
 import { formatDay } from 'utils/formatDay'
 
-/** One invoice: what it is for, the amounts, and its items. Read only in this row (paying comes in row 8). */
-export const InvoiceDetailView = ({ invoice }: InvoiceDetailViewProps) => (
+/**
+ * One invoice: what it is for, the amounts, and its items. An open invoice with something outstanding also
+ * shows the Pay button (spec 0006 child 0002, AC-8).
+ */
+export const InvoiceDetailView = ({ invoice, idempotencyKey }: InvoiceDetailViewProps) => (
 	<>
 		<PageHeader
 			title={`Invoice ${invoice.number}`}
@@ -51,6 +55,11 @@ export const InvoiceDetailView = ({ invoice }: InvoiceDetailViewProps) => (
 						</Field>
 					</dl>
 				</CardContent>
+				{invoice.status === 'OPEN' && invoice.outstanding.amount > 0 ? (
+					<CardContent>
+						<PayInvoiceForm invoiceId={invoice.id} idempotencyKey={idempotencyKey} />
+					</CardContent>
+				) : null}
 			</Card>
 			<Table aria-label='Invoice items'>
 				<TableHeader>

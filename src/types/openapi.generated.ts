@@ -201,6 +201,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay an invoice
+         * @description Starts a payment for the full outstanding balance of an invoice and opens the provider checkout page. The amount, currency and gateway are never taken from the request. Whether the payment succeeded is decided only by the verified webhook, never by this answer.
+         */
+        post: operations["Payment_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -333,13 +353,21 @@ export interface components {
              */
             timestamp: string;
         };
+        CreatePaymentRequest: {
+            /**
+             * Format: uuid
+             * @description The invoice to pay in full.
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            invoiceId: string;
+        };
         /** @enum {string} */
         Currency: "INR" | "USD";
         /**
          * @description Stable code a client can switch on. Keep a default branch: new codes are added over time.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "FORBIDDEN" | "ACCOUNT_SUSPENDED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "IDEMPOTENCY_KEY_IN_FLIGHT" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UNPROCESSABLE" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "SERVICE_UNAVAILABLE";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "FORBIDDEN" | "ACCOUNT_SUSPENDED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "IDEMPOTENCY_KEY_IN_FLIGHT" | "INVOICE_NOT_PAYABLE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UNPROCESSABLE" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "GATEWAY_ERROR" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
         ErrorResponse: {
             /**
              * @description Stable code a client can switch on. Keep a default branch: new codes are added over time.
@@ -590,6 +618,41 @@ export interface components {
              */
             totalPages: number;
         };
+        Payment: {
+            amount: components["schemas"]["Money"];
+            /**
+             * @description Stripe's hosted page. Null when there is no open page: the customer goes to the payment status page.
+             * @example https://checkout.stripe.com/c/pay/cs_test_123
+             */
+            checkoutUrl: string | null;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            paymentId: string;
+            status: components["schemas"]["PaymentStatus"];
+        };
+        PaymentEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["Payment"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        /** @enum {string} */
+        PaymentStatus: "PENDING" | "PAID" | "FAILED" | "CANCELLED";
         Readiness: {
             checks: components["schemas"]["ReadinessChecks"];
             /**
@@ -1308,6 +1371,100 @@ export interface operations {
             };
             /** @description The caller is not allowed to do this. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Payment_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A unique key for this attempt. Send the same key to retry safely. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    /** @description Set to `true` when this is the stored answer of an earlier request with the same key. */
+                    "Idempotent-Replayed"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_IN_FLIGHT: a request with this key is still being processed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REUSED: this key was already used with a different request body. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

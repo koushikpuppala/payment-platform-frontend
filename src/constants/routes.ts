@@ -15,6 +15,9 @@ export const ROUTES = {
 /** The page of one invoice. The id is checked by the loader before it reaches the backend. */
 export const invoicePath = (id: string): string => `${ROUTES.invoices}/${encodeURIComponent(id)}`
 
+/** The status page of one payment. The id is checked before it is used in an address. */
+export const paymentPath = (id: string): string => `${ROUTES.payments}/${encodeURIComponent(id)}`
+
 /**
  * The areas that need a signed in user, matched on path segment boundaries (`/invoices` and `/invoices/1`, not
  * `/invoicesx`). The same list says which `next` values a sign in may honour.

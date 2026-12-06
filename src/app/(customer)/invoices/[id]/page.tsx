@@ -19,7 +19,9 @@ const InvoicePage = async ({ params }: PageProps<'/invoices/[id]'>) => {
 
 	if (!outcome.ok) return <InvoicesUnavailable />
 
-	return <InvoiceDetailView invoice={outcome.result} />
+	// Made here, after the sign in check has made this render dynamic: one key per render, so a double click
+	// or a retry of the same page is one payment (spec 0006 child 0002, AC-8).
+	return <InvoiceDetailView invoice={outcome.result} idempotencyKey={crypto.randomUUID()} />
 }
 
 export default InvoicePage
