@@ -14,7 +14,11 @@ const INITIAL_STATE: PayFormState = {}
  * action with a hidden invoice id and a hidden idempotency key made when the page rendered, so a double click is
  * one payment. It works without JavaScript: the browser posts the form and follows the redirect to Stripe.
  */
-export const PayInvoiceForm = ({ invoiceId, idempotencyKey }: PayInvoiceFormProps) => {
+export const PayInvoiceForm = ({
+	invoiceId,
+	idempotencyKey,
+	label = 'Pay now',
+}: PayInvoiceFormProps) => {
 	const [state, formAction, pending] = useActionState(createPayment, INITIAL_STATE)
 
 	return (
@@ -30,7 +34,7 @@ export const PayInvoiceForm = ({ invoiceId, idempotencyKey }: PayInvoiceFormProp
 						<Spinner decorative /> Opening the payment page
 					</>
 				) : (
-					'Pay now'
+					label
 				)}
 			</Button>
 		</form>

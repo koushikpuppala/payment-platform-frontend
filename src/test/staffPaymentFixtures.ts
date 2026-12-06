@@ -6,6 +6,7 @@ export const ROW: PaymentRow = {
 	id: STAFF_PAYMENT_ID,
 	status: 'FAILED',
 	amount: { amount: 50_000, currency: 'INR' },
+	excess: { amount: 0, currency: 'INR' },
 	createdAt: '2026-11-10T00:00:00.000Z',
 	invoiceId: '0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c12',
 	invoiceNumber: 'INV-A',

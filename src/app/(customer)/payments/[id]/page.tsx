@@ -19,7 +19,8 @@ const PaymentPage = async ({ params }: PageProps<'/payments/[id]'>) => {
 
 	if (!outcome.ok) return <PaymentUnavailable />
 
-	return <PaymentStatusView payment={outcome.result} />
+	// One key per render, so a double click on Try again is one retry (spec 0008 D-AC-4).
+	return <PaymentStatusView payment={outcome.result} idempotencyKey={crypto.randomUUID()} />
 }
 
 export default PaymentPage

@@ -1473,6 +1473,8 @@ export interface components {
             createdAt: string;
             /** @example Asha Rao */
             customerName: string;
+            /** @description Money collected beyond what the invoice could take, for example a second payment. Refund or review it. */
+            excess: components["schemas"]["Money"];
             /**
              * Format: uuid
              * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
