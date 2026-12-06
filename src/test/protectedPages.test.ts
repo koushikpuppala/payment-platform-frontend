@@ -43,12 +43,15 @@ describe('every protected page', () => {
 	const pages = protectedPages()
 
 	it.each(pages.map(page => [page.url, page] as const))(
-		'%s imports and awaits requireUser as its first step',
+		'%s imports and awaits requireUser as its first step, naming the role it is for',
 		(_url, page) => {
 			expect(page.source, page.file).toMatch(
 				/import \{ requireUser \} from 'actions\/auth\/requireUser'/,
 			)
-			expect(page.source, page.file).toMatch(/await requireUser\(\)/)
+			// A page that names no role fails here (spec 0006 child 0004, AC-7).
+			expect(page.source, page.file).toMatch(
+				/await requireUser\(\{ roles: \['(customer|staff|admin)'(, '(customer|staff|admin)')*\] \}\)/,
+			)
 
 			// The first `await` in the file is the check: nothing is read or fetched before it.
 			const firstAwait = /\bawait\s+([A-Za-z_]\w*)\s*\(/.exec(page.source)
@@ -80,4 +83,33 @@ describe('the layouts of the protected areas', () => {
 			expect(source).not.toMatch(/requireUser|getCurrentUser|redirect\(|SessionGate/)
 		},
 	)
+})
+
+describe('the role each protected page is for (spec 0006 child 0004, AC-7)', () => {
+	const roleOf = (source: string) => /requireUser\(\{ roles: \['(\w+)'/.exec(source)?.[1]
+	const pages = protectedPages()
+
+	it('matches the area: customer pages for customers, /staff for staff, /admin for admin', () => {
+		for (const page of pages) {
+			const expected = page.url.startsWith('/staff')
+				? 'staff'
+				: page.url.startsWith('/admin')
+					? 'admin'
+					: 'customer'
+
+			expect(roleOf(page.source), page.file).toBe(expected)
+		}
+	})
+
+	it('lists only that role in the navigation of each shell', async () => {
+		const { NAV_ITEMS } = await import('constants/navigation')
+
+		expect(
+			NAV_ITEMS.customer.every(
+				item => !item.href.startsWith('/admin') && !item.href.startsWith('/staff'),
+			),
+		).toBe(true)
+		expect(NAV_ITEMS.staff.every(item => item.href.startsWith('/staff'))).toBe(true)
+		expect(NAV_ITEMS.admin.every(item => item.href.startsWith('/admin'))).toBe(true)
+	})
 })
