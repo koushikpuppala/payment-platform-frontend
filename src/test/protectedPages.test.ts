@@ -23,8 +23,13 @@ describe('urlOfPage', () => {
 describe('the protected pages found under src/app', () => {
 	const pages = protectedPages()
 
-	it('finds the three placeholder pages by their URL, so a scan over them cannot pass by finding nothing', () => {
-		expect(pages.map(page => page.url).sort()).toEqual(['/admin', '/invoices', '/staff/payments'])
+	it('finds the protected pages by their URL, so a scan over them cannot pass by finding nothing', () => {
+		expect(pages.map(page => page.url).sort()).toEqual([
+			'/admin',
+			'/invoices',
+			'/invoices/[id]',
+			'/staff/payments',
+		])
 	})
 
 	it('leaves out the pages a signed out visitor must reach', () => {

@@ -1,68 +1,63 @@
-// covers: spec 0005 AC-19 (a placeholder page exists, so signing in never lands on a 404, and it checks the user first)
+// covers: spec 0005 AC-19 (the page checks the user first), spec 0006 child 0001 AC-7, AC-8
 import { render, screen } from '@testing-library/react'
+import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { expectNoAxeViolations } from 'test/expectNoAxeViolations'
 import InvoicesPage from './page'
 
-const mocks = vi.hoisted(() => ({ requireUser: vi.fn(), refresh: vi.fn() }))
+const mocks = vi.hoisted(() => ({ requireUser: vi.fn(), refresh: vi.fn(), listInvoices: vi.fn() }))
 
 vi.mock('actions/auth/requireUser', () => ({ requireUser: mocks.requireUser }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }))
+vi.mock('actions/invoices/listInvoices', () => ({ listInvoices: mocks.listInvoices }))
+vi.mock('next/navigation', () => ({
+	useRouter: () => ({ refresh: mocks.refresh, replace: vi.fn() }),
+	usePathname: () => '/invoices',
+	useSearchParams: () => new URLSearchParams(),
+}))
 
 const USER = { id: 'u1', email: 'asha@example.com', role: 'customer', name: 'Asha' }
-const draw = async () => render(await InvoicesPage())
+const props = { searchParams: Promise.resolve({}) } as Parameters<typeof InvoicesPage>[0]
 
+// The page returns the list as an async server component, which the test renderer cannot draw. The list has its
+// own test, so this one checks what the page itself decides: the check, and what it draws around the list.
 beforeEach(() => {
 	mocks.requireUser.mockReset().mockResolvedValue(USER)
+	mocks.listInvoices.mockReset()
 })
 
 describe('for a signed in user', () => {
-	it('shows one heading and an empty state, so a signed in visitor lands on a real page', async () => {
-		await draw()
+	it('draws the heading and hands the search params to the list', async () => {
+		const element = await InvoicesPage(props)
 
-		expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-		expect(screen.getByRole('heading', { level: 1, name: 'Invoices' })).toBeTruthy()
-		expect(screen.getByText('No invoices yet')).toBeTruthy()
-	})
+		const { container } = render(
+			<>{(element as { props: { children: unknown[] } }).props.children[0]}</>,
+		)
 
-	it('shows no data, no link and no button: it is a stand in until its row replaces it', async () => {
-		const { container } = await draw()
-
-		expect(container.querySelector('table, button, a')).toBeNull()
-	})
-
-	it('has no accessibility violations', async () => {
-		await draw()
-		await expectNoAxeViolations()
+		expect(container.querySelector('h1')?.textContent).toBe('Invoices')
+		expect(mocks.requireUser).toHaveBeenCalledTimes(1)
 	})
 })
 
 describe('the check', () => {
-	it('is the first thing the page does, and it asks once', async () => {
-		await draw()
-
-		expect(mocks.requireUser).toHaveBeenCalledTimes(1)
-	})
-
 	it('shows the retry state, and none of the page, when the session cannot be read right now', async () => {
 		mocks.requireUser.mockResolvedValue(null)
-		await draw()
+		render(await InvoicesPage(props))
 
 		expect(screen.getByRole('alert').textContent).toContain('You are still signed in')
 		expect(screen.queryByRole('heading', { level: 1, name: 'Invoices' })).toBeNull()
+		expect(mocks.listInvoices).not.toHaveBeenCalled()
 	})
 
-	it('draws nothing at all for a signed out visitor: requireUser redirects, which stops the page', async () => {
-		// `redirect()` throws, so the mock throws too (a mock that returned a rejected promise would leave a stray one behind).
+	it('draws nothing and asks for no data for a signed out visitor: requireUser redirects', async () => {
 		mocks.requireUser.mockImplementation(() => {
 			throw new Error('NEXT_REDIRECT:/sign-in')
 		})
 
-		const outcome = await InvoicesPage().then(
+		const outcome = await InvoicesPage(props).then(
 			() => null,
 			(error: unknown) => error,
 		)
 
 		expect((outcome as Error).message).toBe('NEXT_REDIRECT:/sign-in')
+		expect(mocks.listInvoices).not.toHaveBeenCalled()
 	})
 })

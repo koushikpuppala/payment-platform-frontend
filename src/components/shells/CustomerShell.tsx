@@ -3,6 +3,7 @@ import { NavLinks } from 'components/shells/NavLinks'
 import { MAIN_ID, SkipLink } from 'components/shells/SkipLink'
 import { Wordmark } from 'components/shells/Wordmark'
 import { ThemeToggle } from 'components/ui/ThemeToggle'
+import { Suspense } from 'react'
 import type { ShellProps } from 'types/components'
 
 /**
@@ -16,10 +17,16 @@ export const CustomerShell = ({ navItems, userMenu, children }: ShellProps) => (
 		<SkipLink />
 		<header className='border-b border-border bg-card'>
 			<div className='mx-auto flex h-16 w-full max-w-5xl items-center gap-2 px-4 md:gap-6 md:px-6 lg:px-8'>
-				<MobileNav items={navItems} />
+				{/* The current path is request data on a page with a dynamic segment (`/invoices/[id]`), so the parts that
+				    read it sit in Suspense (Cache Components). Static pages never show the empty fallback. */}
+				<Suspense fallback={null}>
+					<MobileNav items={navItems} />
+				</Suspense>
 				<Wordmark />
 				<div className='hidden md:block'>
-					<NavLinks items={navItems} orientation='horizontal' />
+					<Suspense fallback={null}>
+						<NavLinks items={navItems} orientation='horizontal' />
+					</Suspense>
 				</div>
 				<div className='ml-auto flex items-center gap-3'>
 					<div className='hidden md:block'>
