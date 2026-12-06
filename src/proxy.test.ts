@@ -338,6 +338,41 @@ describe('when the refresh fails', () => {
 		},
 	)
 
+	it.each(['/forgot-password', '/reset-password', '/verify-email'])(
+		'on %s it clears the dead cookies and shows the page, so a mailed token never goes into a sign in address',
+		async path => {
+			refresh.refreshSession.mockResolvedValue(fail('INVALID_REFRESH_TOKEN'))
+
+			const response = await proxy(requestFor(`${path}?token=abc`, { pp_refresh: 'dead' }))
+
+			expect(response.status).toBe(200)
+			expect(response.headers.get('location')).toBeNull()
+			expect(setCookieOf(response, 'pp_refresh')).toMatch(/Max-Age=0/i)
+		},
+	)
+
+	it('does not mark the request unavailable when the refresh failed but the access token still works', async () => {
+		refresh.refreshSession.mockResolvedValue(fail('NETWORK_ERROR'))
+
+		const response = await proxy(
+			requestFor('/invoices', { pp_refresh: 'fine', pp_access: accessIn(30) }),
+		)
+
+		expect(response.status).toBe(200)
+		expect(seenByPage(response, 'x-auth-unavailable')).toBeNull()
+		expect(response.headers.getSetCookie()).toEqual([])
+	})
+
+	it('marks the request unavailable when the refresh failed and the access token has expired', async () => {
+		refresh.refreshSession.mockResolvedValue(fail('NETWORK_ERROR'))
+
+		const response = await proxy(
+			requestFor('/invoices', { pp_refresh: 'fine', pp_access: accessIn(-5) }),
+		)
+
+		expect(seenByPage(response, 'x-auth-unavailable')).toBe('1')
+	})
+
 	it.each([
 		['NETWORK_ERROR', 'the backend cannot be reached'],
 		['INTERNAL_ERROR', 'the backend answers 5xx'],
