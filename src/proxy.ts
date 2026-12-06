@@ -25,9 +25,12 @@ const needsRefresh = (access: string | undefined): boolean => {
 	return exp === null || exp * 1000 - Date.now() < EARLY_REFRESH_SECONDS * 1000
 }
 
-// The auth pages themselves: a dead session there is just cleared, since redirecting to the page you are on loops.
-const isAuthPage = (pathname: string): boolean =>
-	pathname === ROUTES.signIn || pathname === ROUTES.register
+// True when the access token can still be read and has not expired. Only the clock is checked: the backend decides.
+const accessStillValid = (access: string | undefined): boolean => {
+	const exp = readTokenExpiry(access)
+
+	return exp !== null && exp * 1000 > Date.now()
+}
 
 const setCookies = (response: NextResponse, tokens: SessionTokens) => {
 	response.cookies.set(
@@ -123,8 +126,9 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 		case 'ACCOUNT_SUSPENDED': {
 			const suspended = outcome.code === 'ACCOUNT_SUSPENDED'
 
-			if (isAuthPage(pathname)) {
-				// Already on a page that is for signed out visitors: drop the dead cookies and show it.
+			if (!isProtectedPath(pathname)) {
+				// A page that is open to signed out visitors (sign in, register, forgot, reset, verify): drop the dead cookies
+				// and show it. A redirect would loop on the sign in page, and would carry a mailed token into the address.
 				requestHeaders.set(
 					'cookie',
 					withCookies(request.headers.get('cookie'), {}, [ACCESS_COOKIE, REFRESH_COOKIE]),
@@ -145,8 +149,10 @@ export const proxy = async (request: NextRequest): Promise<NextResponse> => {
 		}
 		default:
 			// The backend could not be reached, answered 5xx, or rate limited this address. The session is fine, so
-			// the cookies stay, and the layouts show a retry instead of a sign in page.
-			requestHeaders.set(AUTH_UNAVAILABLE_HEADER, '1')
+			// the cookies stay. When the access token still works, the page renders as usual and the next request tries
+			// the refresh again. Only when it is missing or expired do the layouts show a retry instead of a sign in page.
+			if (!accessStillValid(request.cookies.get(ACCESS_COOKIE)?.value))
+				requestHeaders.set(AUTH_UNAVAILABLE_HEADER, '1')
 
 			return proceed()
 	}

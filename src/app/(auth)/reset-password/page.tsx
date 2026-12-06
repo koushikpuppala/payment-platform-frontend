@@ -16,7 +16,7 @@ const ResetContent = async ({
 
 const ResetPasswordPage = ({ searchParams }: PageProps<'/reset-password'>) => (
 	// The fallback is the whole form, so the page is usable on its own (see the sign in page). Without JavaScript the
-	// token is missing and the backend answers that the link is not valid.
+	// hidden token is empty and the action reads it from the Referer (`tokenFromReferer`).
 	<Suspense fallback={<ResetPasswordForm token='' />}>
 		<ResetContent searchParams={searchParams} />
 	</Suspense>

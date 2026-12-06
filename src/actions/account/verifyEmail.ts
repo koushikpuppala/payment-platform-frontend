@@ -3,7 +3,9 @@
 import { call } from 'lib/apiCall'
 import { api } from 'lib/apiClient'
 import { messageForAuthCode } from 'lib/authMessages'
+import { headers } from 'next/headers'
 import type { AccountFormState } from 'types/account'
+import { tokenFromReferer } from 'utils/tokenFromReferer'
 import { verifyEmailSchema } from 'validations/account'
 
 const text = (value: FormDataEntryValue | null): string => (typeof value === 'string' ? value : '')
@@ -16,7 +18,9 @@ export const verifyEmail = async (
 	_previous: AccountFormState,
 	formData: FormData,
 ): Promise<AccountFormState> => {
-	const parsed = verifyEmailSchema.safeParse({ token: text(formData.get('token')) })
+	const parsed = verifyEmailSchema.safeParse({
+		token: text(formData.get('token')) || tokenFromReferer((await headers()).get('referer')),
+	})
 
 	if (!parsed.success)
 		return {

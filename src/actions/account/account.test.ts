@@ -7,10 +7,11 @@ import { signOutEverywhere } from './signOutEverywhere'
 import { verifyEmail } from './verifyEmail'
 
 const cookies = vi.hoisted(() => ({ clear: vi.fn() }))
+const incoming = vi.hoisted(() => ({ referer: '' }))
 
 vi.mock('next/headers', () => ({
 	cookies: async () => ({ get: () => undefined }),
-	headers: async () => new Headers(),
+	headers: async () => new Headers(incoming.referer ? { referer: incoming.referer } : {}),
 }))
 vi.mock('next/navigation', () => ({
 	redirect: (to: string) => {
@@ -49,7 +50,10 @@ const sent = async () => {
 }
 const LONG = 'a long enough password 1'
 
-beforeEach(() => cookies.clear.mockReset())
+beforeEach(() => {
+	cookies.clear.mockReset()
+	incoming.referer = ''
+})
 afterEach(() => vi.unstubAllGlobals())
 
 it('forgot password sends the email and says done, and refuses a malformed address without calling', async () => {
@@ -111,9 +115,45 @@ it('change password puts a wrong current password under its own field', async ()
 	expect(state.fieldErrors?.currentPassword).toBeTruthy()
 })
 
-it('sign out everywhere clears the cookies and goes to sign in, whatever the backend says', async () => {
+it('sign out everywhere clears the cookies and goes to sign in when the backend signed everything out', async () => {
+	ok()
+
+	await expect(signOutEverywhere({}, form({}))).rejects.toThrow('REDIRECT:/sign-in')
+	expect(cookies.clear).toHaveBeenCalledTimes(1)
+})
+
+it('sign out everywhere keeps the person signed in and says so when the backend failed', async () => {
 	refuse('INTERNAL_ERROR', 500)
 
-	await expect(signOutEverywhere()).rejects.toThrow('REDIRECT:/sign-in')
-	expect(cookies.clear).toHaveBeenCalledTimes(1)
+	const state = await signOutEverywhere({}, form({}))
+
+	expect(state.error?.message).toMatch(/could not sign out your other devices/i)
+	expect(cookies.clear).not.toHaveBeenCalled()
+})
+
+it('reset password reads the token from the page it was posted from when the field is empty', async () => {
+	ok()
+	incoming.referer = 'https://shop.test/reset-password?token=from-url'
+
+	expect(
+		await resetPassword({}, form({ token: '', password: LONG, confirmPassword: LONG })),
+	).toEqual({ done: true })
+	expect((await sent()).body).toEqual({ token: 'from-url', password: LONG })
+})
+
+it('reset password with no token anywhere shows the bad link message and the way to ask again', async () => {
+	vi.stubGlobal('fetch', vi.fn())
+
+	const state = await resetPassword({}, form({ token: '', password: LONG, confirmPassword: LONG }))
+
+	expect(state.error?.code).toBe('TOKEN_INVALID')
+	expect(vi.mocked(fetch)).not.toHaveBeenCalled()
+})
+
+it('verify email reads the token from the page it was posted from when the field is empty', async () => {
+	ok()
+	incoming.referer = 'https://shop.test/verify-email?token=from-url'
+
+	expect(await verifyEmail({}, form({ token: '' }))).toEqual({ done: true })
+	expect((await sent()).body).toEqual({ token: 'from-url' })
 })
