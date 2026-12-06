@@ -14,3 +14,15 @@ export type PayInvoiceFormProps = {
 	/** A UUID made when the page rendered, so a double click or a retry is one payment. */
 	idempotencyKey: string
 }
+
+/** A payment as the status page reads it: the status, its invoice and its newest attempt. */
+export type PaymentStatusResult = components['schemas']['PaymentStatusResult']
+
+export type PaymentStatusViewProps = {
+	payment: PaymentStatusResult
+}
+
+export type PaymentPollerProps = {
+	/** The address of the status page, for the "refresh" link. */
+	href: string
+}
