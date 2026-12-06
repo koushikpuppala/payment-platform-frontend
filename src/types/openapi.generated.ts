@@ -529,6 +529,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List refunds
+         * @description Refunds of payments the caller may see.
+         */
+        get: operations["Refund_list"];
+        put?: never;
+        /**
+         * Refund part or all of a succeeded attempt
+         * @description Reserves the money at once and asks the provider in the background. The refund is `PENDING` until a verified provider answer. `EXCESS_COLLECTION` refunds money collected beyond the invoice, the other reasons reverse part of what was allocated to it. The caller must be able to see the payment (staff: their branches).
+         */
+        post: operations["Refund_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users": {
         parameters: {
             query?: never;
@@ -883,6 +907,23 @@ export interface components {
              */
             invoiceId: string;
         };
+        CreateRefundRequest: {
+            /** @description In minor units (paise, cents). At most what is still refundable on the attempt. */
+            amount: number;
+            /**
+             * Format: uuid
+             * @description The succeeded attempt to refund.
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            attemptId: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            paymentId: string;
+            /** @description `EXCESS_COLLECTION` refunds money collected beyond the invoice. The others reverse part of what was allocated to the invoice. */
+            reason: components["schemas"]["RefundReason"];
+        };
         CreateUserRequest: {
             /** @description Required (at least one) for staff, empty for an admin. */
             branchIds: string[];
@@ -908,7 +949,7 @@ export interface components {
          * @description Stable code a client can switch on. Keep a default branch: new codes are added over time.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "WEBHOOK_SIGNATURE_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "FORBIDDEN" | "ACCOUNT_SUSPENDED" | "NOT_FOUND" | "BRANCH_NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "IDEMPOTENCY_KEY_IN_FLIGHT" | "INVOICE_NOT_PAYABLE" | "EMAIL_ALREADY_VERIFIED" | "BRANCH_INACTIVE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UNPROCESSABLE" | "IDEMPOTENCY_KEY_REUSED" | "ROLE_NOT_ALLOWED" | "CURRENT_PASSWORD_WRONG" | "RATE_LIMITED" | "INTERNAL_ERROR" | "GATEWAY_ERROR" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "WEBHOOK_SIGNATURE_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "FORBIDDEN" | "ACCOUNT_SUSPENDED" | "NOT_FOUND" | "BRANCH_NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "IDEMPOTENCY_KEY_IN_FLIGHT" | "INVOICE_NOT_PAYABLE" | "EMAIL_ALREADY_VERIFIED" | "BRANCH_INACTIVE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UNPROCESSABLE" | "IDEMPOTENCY_KEY_REUSED" | "ROLE_NOT_ALLOWED" | "CURRENT_PASSWORD_WRONG" | "REFUND_EXCEEDS_REFUNDABLE" | "RATE_LIMITED" | "INTERNAL_ERROR" | "GATEWAY_ERROR" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
         ErrorResponse: {
             /**
              * @description Stable code a client can switch on. Keep a default branch: new codes are added over time.
@@ -1644,6 +1685,86 @@ export interface components {
             /** @description The refresh token from the last register, sign in or refresh answer. */
             refreshToken: string;
         };
+        Refund: {
+            amount: components["schemas"]["Money"];
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            attemptId: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            completedAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            createdAt: string;
+            /** @example refund_refused */
+            failureCode: string | null;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            paymentId: string;
+            reason: components["schemas"]["RefundReason"];
+            status: components["schemas"]["RefundStatus"];
+        };
+        RefundEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["Refund"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        RefundPageEnvelope: {
+            /**
+             * @description Equals `pagination.total`.
+             * @example 20
+             */
+            count: number;
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            pagination: components["schemas"]["PaginationMeta"];
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["Refund"][];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        /** @enum {string} */
+        RefundReason: "CUSTOMER_REQUEST" | "EXCESS_COLLECTION" | "OTHER";
+        /** @enum {string} */
+        RefundStatus: "PENDING" | "SUCCEEDED" | "FAILED";
         RegisterRequest: {
             /**
              * Format: email
@@ -3679,6 +3800,175 @@ export interface operations {
             };
             /** @description The caller is not allowed to do this. */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Refund_list: {
+        parameters: {
+            query?: {
+                /** @description Which page, from 1. */
+                page?: number;
+                /** @description Rows per page. Above the maximum is refused with 400, never clamped. */
+                limit?: number;
+                sort?: "createdAt" | "status" | "-createdAt" | "-status";
+                status?: components["schemas"]["RefundStatus"];
+                paymentId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundPageEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Refund_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description A unique key for this attempt. Send the same key to retry safely. */
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRefundRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    /** @description Set to `true` when this is the stored answer of an earlier request with the same key. */
+                    "Idempotent-Replayed"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_IN_FLIGHT: a request with this key is still being processed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REUSED: this key was already used with a different request body. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
