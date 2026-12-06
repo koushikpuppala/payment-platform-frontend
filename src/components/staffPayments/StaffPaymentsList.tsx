@@ -4,12 +4,15 @@ import { StaffPaymentFilterForm } from 'components/staffPayments/StaffPaymentFil
 import { StaffPaymentsTable } from 'components/staffPayments/StaffPaymentsTable'
 import { EmptyState } from 'components/ui/EmptyState'
 import {
+	GATEWAYS,
 	PAYMENT_STATUSES,
 	STAFF_PAYMENT_FILTER_IDS,
 	STAFF_PAYMENT_SORTABLE,
 } from 'constants/staffPayments'
 import type { PaymentQuery, StaffPaymentsListProps } from 'types/staffPayment'
 import { parseListQuery } from 'validations/listQuery'
+
+const isGateway = (value: unknown): boolean => GATEWAYS.includes(value as (typeof GATEWAYS)[number])
 
 const isStatus = (value: unknown): value is (typeof PAYMENT_STATUSES)[number] =>
 	PAYMENT_STATUSES.includes(value as (typeof PAYMENT_STATUSES)[number])
@@ -18,7 +21,7 @@ const isStatus = (value: unknown): value is (typeof PAYMENT_STATUSES)[number] =>
  * The staff payment list. The address bar becomes the backend's query through `parseListQuery` (only a known sort and
  * known filters get through), the backend applies the caller's branches, and plain rows go to the client table.
  */
-export const StaffPaymentsList = async ({ searchParams }: StaffPaymentsListProps) => {
+export const StaffPaymentsList = async ({ searchParams, area }: StaffPaymentsListProps) => {
 	const parsed = parseListQuery(await searchParams, {
 		sortAllowlist: STAFF_PAYMENT_SORTABLE,
 		filterIds: STAFF_PAYMENT_FILTER_IDS,
@@ -36,6 +39,11 @@ export const StaffPaymentsList = async ({ searchParams }: StaffPaymentsListProps
 		// The backend refuses a one letter customer filter, so it is not sent.
 		...(customer && customer.length >= 2 ? { customer } : {}),
 		...(text('hasFailedAttempt') === 'true' ? { hasFailedAttempt: true as const } : {}),
+		// Only an admin can see every branch and gateway, so only an admin's address may carry these two.
+		...(area === 'admin' && isGateway(text('gateway'))
+			? { gateway: text('gateway') as PaymentQuery['gateway'] }
+			: {}),
+		...(area === 'admin' && text('branch') ? { branch: text('branch') } : {}),
 	}
 	const outcome = await listPayments(query)
 
@@ -53,15 +61,22 @@ export const StaffPaymentsList = async ({ searchParams }: StaffPaymentsListProps
 					providerReference: text('providerReference'),
 					customer,
 					hasFailedAttempt: query.hasFailedAttempt === true,
+					gateway: query.gateway,
+					branch: query.branch,
 				}}
+				area={area}
 			/>
 			{total === 0 && !filtered && parsed.page === 1 ? (
 				<EmptyState
-					title='No payments in your branches'
-					description='Payments for the branches you work in will show up here.'
+					title={area === 'admin' ? 'No payments yet' : 'No payments in your branches'}
+					description={
+						area === 'admin'
+							? 'Payments from every branch will show up here.'
+							: 'Payments for the branches you work in will show up here.'
+					}
 				/>
 			) : (
-				<StaffPaymentsTable rows={outcome.result} totalCount={total} />
+				<StaffPaymentsTable rows={outcome.result} totalCount={total} area={area} />
 			)}
 		</div>
 	)

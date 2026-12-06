@@ -2,14 +2,14 @@
 import { render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { expectNoAxeViolations } from 'test/expectNoAxeViolations'
-import { REVIEW } from 'test/staffPaymentFixtures'
+import { ATTEMPT, REVIEW } from 'test/staffPaymentFixtures'
 import { PaymentReviewView } from './PaymentReviewView'
 import { StaffPaymentFilterForm } from './StaffPaymentFilterForm'
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/staff/payments/x' }))
 
 it('shows failures in words and flags the odd event with a badge, not colour alone', () => {
-	render(<PaymentReviewView review={REVIEW} />)
+	render(<PaymentReviewView review={REVIEW} area='staff' />)
 
 	const attempts = screen.getByRole('table', { name: 'Attempts' })
 	const events = screen.getByRole('table', { name: 'Provider events' })
@@ -23,10 +23,11 @@ it('shows failures in words and flags the odd event with a badge, not colour alo
 it('says so when there are no events, and shows an unknown failure code as itself', () => {
 	render(
 		<PaymentReviewView
+			area='staff'
 			review={{
 				...REVIEW,
 				events: [],
-				attempts: [{ ...REVIEW.attempts[0]!, failureCode: 'weird_code' }],
+				attempts: [{ ...ATTEMPT, failureCode: 'weird_code' }],
 			}}
 		/>,
 	)
@@ -38,6 +39,7 @@ it('says so when there are no events, and shows an unknown failure code as itsel
 it('has a plain GET filter form that keeps the values it was given', () => {
 	const { container } = render(
 		<StaffPaymentFilterForm
+			area='staff'
 			values={{ customer: 'asha', status: 'FAILED', hasFailedAttempt: true }}
 		/>,
 	)
@@ -50,9 +52,9 @@ it('has a plain GET filter form that keeps the values it was given', () => {
 })
 
 it('has no accessibility violations', async () => {
-	const { rerender } = render(<PaymentReviewView review={REVIEW} />)
+	const { rerender } = render(<PaymentReviewView review={REVIEW} area='staff' />)
 
 	await expectNoAxeViolations()
-	rerender(<StaffPaymentFilterForm values={{}} />)
+	rerender(<StaffPaymentFilterForm values={{}} area='staff' />)
 	await expectNoAxeViolations()
 })

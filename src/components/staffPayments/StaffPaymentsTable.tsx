@@ -3,23 +3,23 @@
 import { Amount } from 'components/ui/Amount'
 import { StatusBadge } from 'components/ui/StatusBadge'
 import { DataTable } from 'components/ui/dataTable'
-import { staffPaymentPath } from 'constants/routes'
+import { adminPaymentPath, staffPaymentPath } from 'constants/routes'
 import Link from 'next/link'
 import type { ColumnAlignMeta, DataTableColumn } from 'types/dataTable'
-import type { PaymentRow, StaffPaymentsTableProps } from 'types/staffPayment'
+import type { PaymentArea, PaymentRow, StaffPaymentsTableProps } from 'types/staffPayment'
 import { failureText } from 'utils/failureText'
 import { formatDay } from 'utils/formatDay'
 
 const RIGHT: ColumnAlignMeta = { align: 'right' }
 
 // The ids of the sortable columns are the backend's sort names.
-const COLUMNS: DataTableColumn<PaymentRow>[] = [
+const columnsFor = (area: PaymentArea): DataTableColumn<PaymentRow>[] => [
 	{
 		accessorKey: 'createdAt',
 		header: 'Created',
 		cell: ({ row }) => (
 			<Link
-				href={staffPaymentPath(row.original.id)}
+				href={(area === 'admin' ? adminPaymentPath : staffPaymentPath)(row.original.id)}
 				className='font-medium underline-offset-2 hover:underline'>
 				<time dateTime={row.original.createdAt}>{formatDay(row.original.createdAt)}</time>
 			</Link>
@@ -70,10 +70,10 @@ const COLUMNS: DataTableColumn<PaymentRow>[] = [
 	},
 ]
 
-export const StaffPaymentsTable = ({ rows, totalCount }: StaffPaymentsTableProps) => (
+export const StaffPaymentsTable = ({ rows, totalCount, area }: StaffPaymentsTableProps) => (
 	<DataTable
 		label='Payments'
-		columns={COLUMNS}
+		columns={columnsFor(area)}
 		data={rows}
 		totalCount={totalCount}
 		disableDateRange

@@ -19,6 +19,10 @@ export const ROUTES = {
 /** The page of one invoice. The id is checked by the loader before it reaches the backend. */
 export const invoicePath = (id: string): string => `${ROUTES.invoices}/${encodeURIComponent(id)}`
 
+/** The admin review page of one payment. */
+export const adminPaymentPath = (id: string): string =>
+	`${ROUTES.adminPayments}/${encodeURIComponent(id)}`
+
 /** The staff review page of one payment. */
 export const staffPaymentPath = (id: string): string =>
 	`${ROUTES.staffPayments}/${encodeURIComponent(id)}`

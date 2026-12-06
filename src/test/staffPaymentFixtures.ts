@@ -18,6 +18,18 @@ export const ROW: PaymentRow = {
 	latestFailureCode: 'expired',
 }
 
+export const ATTEMPT: PaymentReview['attempts'][number] = {
+	id: '0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c55',
+	attemptNumber: 1,
+	gateway: 'STRIPE',
+	status: 'FAILED',
+	providerReference: 'cs_test_A',
+	failureCode: 'expired',
+	failureMessage: null,
+	startedAt: null,
+	completedAt: null,
+}
+
 export const REVIEW: PaymentReview = {
 	id: STAFF_PAYMENT_ID,
 	status: 'FAILED',
@@ -34,18 +46,7 @@ export const REVIEW: PaymentReview = {
 	},
 	customerName: 'Asha Rao',
 	branchCode: 'AAA',
-	attempts: [
-		{
-			attemptNumber: 1,
-			gateway: 'STRIPE',
-			status: 'FAILED',
-			providerReference: 'cs_test_A',
-			failureCode: 'expired',
-			failureMessage: null,
-			startedAt: null,
-			completedAt: null,
-		},
-	],
+	attempts: [ATTEMPT],
 	events: [
 		{
 			eventType: 'checkout.session.completed',

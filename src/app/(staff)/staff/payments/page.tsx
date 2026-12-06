@@ -16,7 +16,7 @@ const StaffPaymentsPage = async ({ searchParams }: PageProps<'/staff/payments'>)
 				title='Payments'
 				description='Find a payment in your branches and review its failures.'
 			/>
-			<StaffPaymentsList searchParams={searchParams} />
+			<StaffPaymentsList searchParams={searchParams} area='staff' />
 		</>
 	)
 }
