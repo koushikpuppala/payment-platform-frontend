@@ -161,6 +161,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List branches
+         * @description Filter with `active`.
+         */
+        get: operations["Branch_list"];
+        put?: never;
+        /**
+         * Create a branch
+         * @description The code is unique, 2 to 16 characters of A-Z, 0-9 and _, and never changes.
+         */
+        post: operations["Branch_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/branches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename or deactivate a branch
+         * @description Only `name` and `active` change. Deactivating stops new assignments and leaves existing assignments and records visible.
+         */
+        patch: operations["Branch_update"];
+        trace?: never;
+    };
     "/api/v1/gateways": {
         parameters: {
             query?: never;
@@ -254,6 +298,50 @@ export interface paths {
          */
         get: operations["Payment_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List staff and admin users
+         * @description Filter with `role`.
+         */
+        get: operations["User_list"];
+        put?: never;
+        /**
+         * Create a staff or admin user
+         * @description The admin sets the initial password. A staff user needs at least one active branch, an admin takes none. The password is never returned.
+         */
+        post: operations["User_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{id}/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace a staff user's branches
+         * @description The whole new set, in one transaction. It applies on the staff user's next request. An admin or a customer answers 422.
+         */
+        put: operations["User_replaceBranches"];
         post?: never;
         delete?: never;
         options?: never;
@@ -415,6 +503,80 @@ export interface components {
              */
             timestamp: string;
         };
+        Branch: {
+            /**
+             * @description An inactive branch takes no new staff assignments. Its records stay visible.
+             * @example true
+             */
+            active: boolean;
+            /**
+             * @description Unique, 2 to 16 characters of A-Z, 0-9 and _. Never changes.
+             * @example MAIN
+             */
+            code: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            id: string;
+            /** @example Main branch */
+            name: string;
+        };
+        BranchEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["Branch"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        BranchPageEnvelope: {
+            /**
+             * @description Equals `pagination.total`.
+             * @example 20
+             */
+            count: number;
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            pagination: components["schemas"]["PaginationMeta"];
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["Branch"][];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        CreateBranchRequest: {
+            /** @example MAIN */
+            code: string;
+            /** @example Main branch */
+            name: string;
+        };
         CreatePaymentRequest: {
             /**
              * Format: uuid
@@ -423,13 +585,32 @@ export interface components {
              */
             invoiceId: string;
         };
+        CreateUserRequest: {
+            /** @description Required (at least one) for staff, empty for an admin. */
+            branchIds: string[];
+            /**
+             * Format: email
+             * @description Trimmed and lowercased.
+             */
+            email: string;
+            /**
+             * Format: password
+             * @description The initial password. 12 to 128 characters, counted as Unicode code points. Never returned.
+             */
+            password: string;
+            /**
+             * @description `staff` or `admin`. Any other value answers 422 ROLE_NOT_ALLOWED.
+             * @example staff
+             */
+            role: string;
+        };
         /** @enum {string} */
         Currency: "INR" | "USD";
         /**
          * @description Stable code a client can switch on. Keep a default branch: new codes are added over time.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "WEBHOOK_SIGNATURE_INVALID" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "FORBIDDEN" | "ACCOUNT_SUSPENDED" | "NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "IDEMPOTENCY_KEY_IN_FLIGHT" | "INVOICE_NOT_PAYABLE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UNPROCESSABLE" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "GATEWAY_ERROR" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "WEBHOOK_SIGNATURE_INVALID" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "FORBIDDEN" | "ACCOUNT_SUSPENDED" | "NOT_FOUND" | "BRANCH_NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "IDEMPOTENCY_KEY_IN_FLIGHT" | "INVOICE_NOT_PAYABLE" | "BRANCH_INACTIVE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UNPROCESSABLE" | "IDEMPOTENCY_KEY_REUSED" | "ROLE_NOT_ALLOWED" | "RATE_LIMITED" | "INTERNAL_ERROR" | "GATEWAY_ERROR" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
         ErrorResponse: {
             /**
              * @description Stable code a client can switch on. Keep a default branch: new codes are added over time.
@@ -662,6 +843,75 @@ export interface components {
              */
             password: string;
         };
+        ManagedUser: {
+            /** @description The branches a staff user works in. Empty for an admin, who sees every branch. */
+            branchIds: string[];
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            createdAt: string;
+            /**
+             * Format: email
+             * @example sam@example.com
+             */
+            email: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            id: string;
+            /**
+             * @example staff
+             * @enum {string}
+             */
+            role: "staff" | "admin";
+            status: components["schemas"]["UserStatus"];
+        };
+        ManagedUserEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["ManagedUser"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        ManagedUserPageEnvelope: {
+            /**
+             * @description Equals `pagination.total`.
+             * @example 20
+             */
+            count: number;
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            pagination: components["schemas"]["PaginationMeta"];
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["ManagedUser"][];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
         Money: {
             /**
              * Format: int64
@@ -879,6 +1129,10 @@ export interface components {
              */
             password: string;
         };
+        ReplaceUserBranchesRequest: {
+            /** @description The whole new set, at least one. Branches not listed are removed. */
+            branchIds: string[];
+        };
         SessionTokens: {
             /** @description A signed token for `Authorization: Bearer`. Never keep it where browser scripts can read it. */
             accessToken: string;
@@ -895,6 +1149,12 @@ export interface components {
              */
             refreshTokenExpiresIn: number;
         };
+        UpdateBranchRequest: {
+            active?: boolean;
+            name?: string;
+        };
+        /** @enum {string} */
+        UserStatus: "ACTIVE" | "SUSPENDED";
     };
     responses: never;
     parameters: never;
@@ -1406,6 +1666,225 @@ export interface operations {
             };
         };
     };
+    Branch_list: {
+        parameters: {
+            query?: {
+                /** @description Which page, from 1. */
+                page?: number;
+                /** @description Rows per page. Above the maximum is refused with 400, never clamped. */
+                limit?: number;
+                sort?: "code" | "name" | "createdAt" | "-code" | "-name" | "-createdAt";
+                /** @description Only active or only inactive branches. Default: all. */
+                active?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchPageEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Branch_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBranchRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Branch_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBranchRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     Gateway_list: {
         parameters: {
             query?: {
@@ -1734,6 +2213,224 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentStatusResultEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    User_list: {
+        parameters: {
+            query?: {
+                /** @description Which page, from 1. */
+                page?: number;
+                /** @description Rows per page. Above the maximum is refused with 400, never clamped. */
+                limit?: number;
+                sort?: "email" | "createdAt" | "-email" | "-createdAt";
+                role?: "staff" | "admin";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedUserPageEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    User_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedUserEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    User_replaceBranches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceUserBranchesRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagedUserEnvelope"];
                 };
             };
             /** @description The request failed validation. */
