@@ -8,7 +8,11 @@ export const STAFF_PAYMENT_FILTER_IDS = [
 	'providerReference',
 	'customer',
 	'hasFailedAttempt',
+	'gateway',
+	'branch',
 ] as const
+
+export const GATEWAYS = ['STRIPE', 'RAZORPAY', 'CASHFREE'] as const
 
 export const PAYMENT_STATUSES = ['PENDING', 'PAID', 'FAILED', 'CANCELLED'] as const
 

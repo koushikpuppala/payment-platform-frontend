@@ -19,7 +19,7 @@ const StaffPaymentPage = async ({ params }: PageProps<'/staff/payments/[id]'>) =
 
 	if (!outcome.ok) return <InvoicesUnavailable />
 
-	return <PaymentReviewView review={outcome.result} />
+	return <PaymentReviewView review={outcome.result} area='staff' />
 }
 
 export default StaffPaymentPage

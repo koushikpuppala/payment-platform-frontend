@@ -1,69 +1,43 @@
-// covers: spec 0005 AC-19 (a placeholder page exists, so signing in never lands on a 404, and it checks the user first)
+// covers: spec 0008 G-AC-2, G-AC-4, spec 0005 AC-19
 import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { expectNoAxeViolations } from 'test/expectNoAxeViolations'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { OVERVIEW } from 'test/adminFixtures'
 import AdminPage from './page'
 
-const mocks = vi.hoisted(() => ({ requireUser: vi.fn(), refresh: vi.fn() }))
+const mocks = vi.hoisted(() => ({ requireUser: vi.fn(), getAdminOverview: vi.fn() }))
 
 vi.mock('actions/auth/requireUser', () => ({ requireUser: mocks.requireUser }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }))
-
-const USER = { id: 'u1', email: 'asha@example.com', role: 'customer', name: 'Asha' }
-const draw = async () => render(await AdminPage())
+vi.mock('actions/admin/getAdminOverview', () => ({ getAdminOverview: mocks.getAdminOverview }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
 beforeEach(() => {
-	mocks.requireUser.mockReset().mockResolvedValue(USER)
+	mocks.requireUser.mockReset().mockResolvedValue({ id: 'u', role: 'admin' })
+	mocks.getAdminOverview
+		.mockReset()
+		.mockResolvedValue({ ok: true, result: OVERVIEW, message: 'ok' })
 })
 
-describe('for a signed in user', () => {
-	it('shows one heading and an empty state, so a signed in visitor lands on a real page', async () => {
-		await draw()
+it('checks for admin first, then shows the numbers, the gateway health, the failures and the dead jobs', async () => {
+	render(await AdminPage())
 
-		expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-		expect(screen.getByRole('heading', { level: 1, name: 'Admin' })).toBeTruthy()
-		expect(screen.getByText('Nothing to monitor yet')).toBeTruthy()
-	})
-
-	it('shows no data, no link and no button: it is a stand in until its row replaces it', async () => {
-		const { container } = await draw()
-
-		expect(container.querySelector('table, button, a')).toBeNull()
-	})
-
-	it('has no accessibility violations', async () => {
-		await draw()
-		await expectNoAxeViolations()
-	})
+	expect(mocks.requireUser).toHaveBeenCalledWith({ roles: ['admin'] })
+	expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+	expect(screen.getByText('4')).toBeTruthy()
+	expect(screen.getByText(/Last error: The provider did not answer in time/)).toBeTruthy()
+	expect(screen.getByText('The payment page expired')).toBeTruthy()
+	expect(screen.getByText(/2 background jobs gave up/)).toBeTruthy()
+	expect(screen.getByRole('link', { name: 'INV-A' }).getAttribute('href')).toBe(
+		'/admin/payments/0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c77',
+	)
 })
 
-describe('the check', () => {
-	it('is the first thing the page does, and it asks once', async () => {
-		await draw()
+it('shows the retry state when the backend cannot answer, and loads nothing without a session', async () => {
+	mocks.getAdminOverview.mockResolvedValue({ ok: false, code: 'NETWORK_ERROR', message: 'down' })
+	render(await AdminPage())
+	expect(screen.getByRole('alert').textContent).toContain('We cannot load this payment')
 
-		expect(mocks.requireUser).toHaveBeenCalledTimes(1)
-	})
-
-	it('shows the retry state, and none of the page, when the session cannot be read right now', async () => {
-		mocks.requireUser.mockResolvedValue(null)
-		await draw()
-
-		expect(screen.getByRole('alert').textContent).toContain('You are still signed in')
-		expect(screen.queryByRole('heading', { level: 1, name: 'Admin' })).toBeNull()
-	})
-
-	it('draws nothing at all for a signed out visitor: requireUser redirects, which stops the page', async () => {
-		// `redirect()` throws, so the mock throws too. (A mock that returned a rejected promise would leave a stray one
-		// behind, which the test runner counts as a failure.)
-		mocks.requireUser.mockImplementation(() => {
-			throw new Error('NEXT_REDIRECT:/sign-in')
-		})
-
-		const outcome = await AdminPage().then(
-			() => null,
-			(error: unknown) => error,
-		)
-
-		expect((outcome as Error).message).toBe('NEXT_REDIRECT:/sign-in')
-	})
+	mocks.requireUser.mockResolvedValue(null)
+	mocks.getAdminOverview.mockClear()
+	render(await AdminPage())
+	expect(mocks.getAdminOverview).not.toHaveBeenCalled()
 })

@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The admin dashboard
+         * @description Payments by status for the last 7 days, every gateway with its health, the 10 most recent failed attempts, and the number of dead background jobs.
+         */
+        get: operations["Admin_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs": {
         parameters: {
             query?: never;
@@ -681,6 +701,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AdminOverview: {
+            /** @description Background jobs that gave up and need a requeue. */
+            deadJobs: number;
+            gateways: components["schemas"]["GatewayConfig"][];
+            payments: components["schemas"]["StatusCount"][];
+            recentFailures: components["schemas"]["RecentFailure"][];
+            /** @example 7 */
+            windowDays: number;
+        };
+        AdminOverviewEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["AdminOverview"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
         /** @enum {string} */
         AttemptStatus: "CREATED" | "PENDING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
         /** @enum {string} */
@@ -1623,6 +1671,23 @@ export interface components {
              */
             timestamp: string;
         };
+        RecentFailure: {
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            at: string;
+            /** @example timeout */
+            failureCode: string | null;
+            gateway: components["schemas"]["Gateway"];
+            /** @example INV-2026-0001 */
+            invoiceNumber: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            paymentId: string;
+        };
         ReconcileResult: {
             /**
              * Format: uuid
@@ -1806,6 +1871,11 @@ export interface components {
             failureCode: string | null;
             failureMessage: string | null;
             gateway: components["schemas"]["Gateway"];
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            id: string;
             providerReference: string | null;
             /**
              * Format: date-time
@@ -1859,6 +1929,10 @@ export interface components {
              * @example 604800
              */
             refreshTokenExpiresIn: number;
+        };
+        StatusCount: {
+            count: number;
+            status: components["schemas"]["PaymentStatus"];
         };
         TokenRequest: {
             /** @description The token from the mailed link. It works once. */
@@ -1948,6 +2022,64 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before trying again. */
                     "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Admin_overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOverviewEnvelope"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content: {
@@ -3455,6 +3587,10 @@ export interface operations {
                 to?: string;
                 sort?: "createdAt" | "status" | "-createdAt" | "-status";
                 status?: components["schemas"]["PaymentStatus"];
+                /** @description Payments with an attempt on this gateway. */
+                gateway?: components["schemas"]["Gateway"];
+                /** @description A branch code, exactly. */
+                branch?: string;
                 /** @description Invoice number, exact, any letter case. */
                 invoiceNumber?: string;
                 /** @description Matches any attempt of the payment, exactly. */

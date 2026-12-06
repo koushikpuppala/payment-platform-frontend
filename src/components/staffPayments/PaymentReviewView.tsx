@@ -5,11 +5,11 @@ import { PageHeader } from 'components/ui/PageHeader'
 import { StatusBadge } from 'components/ui/StatusBadge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from 'components/ui/Table'
 import { ROUTES } from 'constants/routes'
-import type { PaymentReviewViewProps } from 'types/staffPayment'
+import type { PaymentReviewViewProps, ReviewFieldProps } from 'types/staffPayment'
 import { failureText } from 'utils/failureText'
 import { formatDay } from 'utils/formatDay'
 
-const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
+const Field = ({ label, children }: ReviewFieldProps) => (
 	<div className='flex flex-col gap-1'>
 		<dt className='text-sm text-muted-foreground'>{label}</dt>
 		<dd>{children}</dd>
@@ -20,17 +20,18 @@ const Field = ({ label, children }: { label: string; children: React.ReactNode }
  * One payment for review: the money, the invoice, every attempt with its failure in words, and the provider events
  * with the odd ones flagged first. Read only. A flag is a word and an icon badge, never colour alone.
  */
-export const PaymentReviewView = ({ review }: PaymentReviewViewProps) => (
+export const PaymentReviewView = ({ review, actions, area }: PaymentReviewViewProps) => (
 	<>
 		<PageHeader
 			title={`Payment for ${review.invoice.number}`}
 			breadcrumbs={[
-				{ label: 'Payments', href: ROUTES.staffPayments },
+				{ label: 'Payments', href: area === 'admin' ? ROUTES.adminPayments : ROUTES.staffPayments },
 				{ label: review.invoice.number },
 			]}
 			actions={<StatusBadge kind='payment' status={review.status} />}
 		/>
 		<div className='flex flex-col gap-6'>
+			{actions}
 			<Card>
 				<CardHeader>
 					<CardTitle as='h2'>Summary</CardTitle>
