@@ -17,4 +17,6 @@ export const STATUS_TONES: Record<StatusKind, Record<string, Tone>> = {
 	refund: { pending: 'warning', succeeded: 'success', failed: 'danger' },
 	gateway: { healthy: 'success', degraded: 'warning', down: 'danger' },
 	user: { active: 'success', suspended: 'danger' },
+	job: { pending: 'info', assigned: 'warning', completed: 'success', cancelled: 'neutral' },
+	submission: { accepted: 'success', needs_review: 'warning', rejected: 'neutral' },
 }

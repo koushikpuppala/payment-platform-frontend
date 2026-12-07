@@ -26,7 +26,7 @@ describe('the links of each shell', () => {
 			),
 		).toEqual({
 			customer: ['/invoices', '/account'],
-			staff: ['/staff/payments'],
+			staff: ['/staff/payments', '/staff/jobs'],
 			admin: ['/admin', '/admin/payments', '/admin/gateways'],
 		})
 	})

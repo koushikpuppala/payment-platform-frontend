@@ -3,6 +3,7 @@ export const ROUTES = {
 	invoices: '/invoices',
 	payments: '/payments',
 	staffPayments: '/staff/payments',
+	staffJobs: '/staff/jobs',
 	admin: '/admin',
 	adminPayments: '/admin/payments',
 	adminGateways: '/admin/gateways',
@@ -26,6 +27,9 @@ export const adminPaymentPath = (id: string): string =>
 /** The staff review page of one payment. */
 export const staffPaymentPath = (id: string): string =>
 	`${ROUTES.staffPayments}/${encodeURIComponent(id)}`
+
+/** The staff page of one installation job. */
+export const staffJobPath = (id: string): string => `${ROUTES.staffJobs}/${encodeURIComponent(id)}`
 
 /** The status page of one payment. The id is checked before it is used in an address. */
 export const paymentPath = (id: string): string => `${ROUTES.payments}/${encodeURIComponent(id)}`

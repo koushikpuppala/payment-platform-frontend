@@ -11,8 +11,8 @@ const CASES = (Object.keys(STATUS_TONES) as StatusKind[]).flatMap(kind =>
 	Object.entries(STATUS_TONES[kind]).map(([status, tone]) => ({ kind, status, tone })),
 )
 
-it('covers all 21 known statuses', () => {
-	expect(CASES).toHaveLength(21)
+it('covers all 28 known statuses', () => {
+	expect(CASES).toHaveLength(28)
 })
 
 it.each(CASES)(
