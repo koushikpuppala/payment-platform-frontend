@@ -385,6 +385,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/installation-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List installation jobs
+         * @description The jobs of the caller's branches. `needsReview=true` lists the jobs that have a held submission waiting for an office decision.
+         */
+        get: operations["InstallationJob_list"];
+        put?: never;
+        /**
+         * Create an installation job for a service
+         * @description One job in flight (`PENDING` or `ASSIGNED`) per service reference: a second one answers 409 `JOB_NOT_OPEN`. Staff may use only their own branches.
+         */
+        post: operations["InstallationJob_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installation-jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one installation job
+         * @description The app keeps its `version` as `baseVersion` for the completion.
+         */
+        get: operations["InstallationJob_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change the schedule or notes of a job
+         * @description Bumps the version. Send the `version` you last saw. A stale version answers 409 `VERSION_CONFLICT`, a job that is no longer open answers 409 `JOB_NOT_OPEN`.
+         */
+        patch: operations["InstallationJob_update"];
+        trace?: never;
+    };
+    "/api/v1/installation-jobs/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign a job to an engineer
+         * @description The engineer is an active staff user of the job's branch. Send the `version` you last saw. A stale version answers 409 `VERSION_CONFLICT`, a job that is no longer open answers 409 `JOB_NOT_OPEN`.
+         */
+        post: operations["InstallationJob_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installation-jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a job
+         * @description Needs a reason. Bumps the version. Send the `version` you last saw. A stale version answers 409 `VERSION_CONFLICT`, a job that is no longer open answers 409 `JOB_NOT_OPEN`.
+         */
+        post: operations["InstallationJob_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installation-jobs/{id}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the submissions of a job
+         * @description Newest first, with the devices, materials and evidence each one reports.
+         */
+        get: operations["InstallationJob_listSubmissions"];
+        put?: never;
+        /**
+         * Complete a job (safe to repeat, safe to send late)
+         * @description A new accepted submission answers 201 and completes the job. The same `clientSubmissionId` again answers 200 with the stored answer and changes nothing. If the job was cancelled, reassigned or edited since `baseVersion`, answers 409 `JOB_CHANGED`; if another submission already completed it, 409 `JOB_ALREADY_COMPLETED`. In both cases the submission and its evidence are kept as `NEEDS_REVIEW` (repeat the call or read the job submissions to see it) and the job is untouched. A device serial number already installed elsewhere answers 409 `DEVICE_ALREADY_INSTALLED` and records nothing. An unknown evidence key or a duplicate answers 422. A job assigned to someone else answers 404.
+         */
+        post: operations["InstallationJob_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/installation-jobs/{id}/submissions/{submissionId}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept or reject a held submission
+         * @description `accept` completes the job from the held submission and marks its devices installed, and is allowed only while the job is still open (409 `JOB_ALREADY_COMPLETED` or `JOB_NOT_OPEN` otherwise). `reject` closes it. A submission that is not held answers 409. Audited.
+         */
+        post: operations["InstallationJob_resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices": {
         parameters: {
             query?: never;
@@ -729,6 +861,16 @@ export interface components {
              */
             timestamp: string;
         };
+        AssignInstallationJobRequest: {
+            /**
+             * Format: uuid
+             * @description A staff user of the same branch.
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            engineerId: string;
+            /** @description The job version you last saw. */
+            version: number;
+        };
         /** @enum {string} */
         AttemptStatus: "CREATED" | "PENDING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
         /** @enum {string} */
@@ -932,6 +1074,11 @@ export interface components {
              */
             timestamp: string;
         };
+        CancelInstallationJobRequest: {
+            reason: string;
+            /** @description The job version you last saw. */
+            version: number;
+        };
         ChangePasswordRequest: {
             /** Format: password */
             currentPassword: string;
@@ -946,6 +1093,42 @@ export interface components {
             code: string;
             /** @example Main branch */
             name: string;
+        };
+        CreateInstallationJobRequest: {
+            /**
+             * Format: uuid
+             * @description The branch that runs the visit. Staff may use only their own branches.
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            branchId: string;
+            notes?: string;
+            /** Format: date-time */
+            scheduledFor?: string;
+            /**
+             * Format: uuid
+             * @description The customer service this visit installs.
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            serviceReferenceId: string;
+        };
+        CreateJobSubmissionRequest: {
+            /** @description The job version the device loaded. */
+            baseVersion: number;
+            /**
+             * Format: uuid
+             * @description Made once by the device for this completion and reused on every retry.
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            clientSubmissionId: string;
+            /**
+             * Format: date-time
+             * @description The device clock. Informational only.
+             */
+            completedOnDeviceAt: string;
+            devices: components["schemas"]["SubmissionDevice"][];
+            evidence: components["schemas"]["SubmissionEvidence"][];
+            materials: components["schemas"]["SubmissionMaterial"][];
+            notes?: string;
         };
         CreatePaymentRequest: {
             /**
@@ -997,7 +1180,7 @@ export interface components {
          * @description Stable code a client can switch on. Keep a default branch: new codes are added over time.
          * @enum {string}
          */
-        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "WEBHOOK_SIGNATURE_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "FORBIDDEN" | "ACCOUNT_SUSPENDED" | "NOT_FOUND" | "BRANCH_NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "IDEMPOTENCY_KEY_IN_FLIGHT" | "INVOICE_NOT_PAYABLE" | "EMAIL_ALREADY_VERIFIED" | "BRANCH_INACTIVE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UNPROCESSABLE" | "IDEMPOTENCY_KEY_REUSED" | "ROLE_NOT_ALLOWED" | "CURRENT_PASSWORD_WRONG" | "REFUND_EXCEEDS_REFUNDABLE" | "RATE_LIMITED" | "INTERNAL_ERROR" | "GATEWAY_ERROR" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
+        ErrorCode: "VALIDATION_FAILED" | "BAD_REQUEST" | "IDEMPOTENCY_KEY_REQUIRED" | "IDEMPOTENCY_KEY_INVALID" | "WEBHOOK_SIGNATURE_INVALID" | "TOKEN_INVALID" | "UNAUTHORIZED" | "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "FORBIDDEN" | "ACCOUNT_SUSPENDED" | "NOT_FOUND" | "BRANCH_NOT_FOUND" | "CONFLICT" | "EMAIL_TAKEN" | "IDEMPOTENCY_KEY_IN_FLIGHT" | "INVOICE_NOT_PAYABLE" | "EMAIL_ALREADY_VERIFIED" | "BRANCH_INACTIVE" | "VERSION_CONFLICT" | "JOB_CHANGED" | "JOB_ALREADY_COMPLETED" | "JOB_NOT_OPEN" | "DEVICE_ALREADY_INSTALLED" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "UNPROCESSABLE" | "IDEMPOTENCY_KEY_REUSED" | "ROLE_NOT_ALLOWED" | "CURRENT_PASSWORD_WRONG" | "REFUND_EXCEEDS_REFUNDABLE" | "RATE_LIMITED" | "INTERNAL_ERROR" | "GATEWAY_ERROR" | "SERVICE_UNAVAILABLE" | "GATEWAY_TIMEOUT";
         ErrorResponse: {
             /**
              * @description Stable code a client can switch on. Keep a default branch: new codes are added over time.
@@ -1031,6 +1214,8 @@ export interface components {
              */
             timestamp: string;
         };
+        /** @enum {string} */
+        EvidenceKind: "PHOTO" | "SIGNATURE" | "SPEED_TEST";
         FieldError: {
             /**
              * @description Dotted path of the field that failed.
@@ -1143,6 +1328,109 @@ export interface components {
              */
             requestId?: string;
             result: components["schemas"]["HealthStatus"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        InstallationJob: {
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            branchId: string;
+            /** @example Customer moved away */
+            cancelReason: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            cancelledAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            completedAt: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            customerId: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            engineerId: string | null;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            id: string;
+            /** @example Second floor, call before arriving */
+            notes: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            scheduledFor: string | null;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            serviceReferenceId: string;
+            status: components["schemas"]["JobStatus"];
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            updatedAt: string;
+            /** @description Goes up by one on every office change. Send it back with a change or a completion. */
+            version: number;
+        };
+        InstallationJobEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["InstallationJob"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        InstallationJobPageEnvelope: {
+            /**
+             * @description Equals `pagination.total`.
+             * @example 20
+             */
+            count: number;
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            pagination: components["schemas"]["PaginationMeta"];
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["InstallationJob"][];
             /** @example 200 */
             statusCode: number;
             /**
@@ -1266,6 +1554,147 @@ export interface components {
              */
             timestamp: string;
         };
+        JobEvidence: {
+            kind: components["schemas"]["EvidenceKind"];
+            sha256: string;
+            storageKey: string;
+        };
+        JobMaterial: {
+            /** @description True once the submission was accepted. */
+            installed: boolean;
+            kind: components["schemas"]["MaterialKind"];
+            quantity: number;
+            serialNumber: string | null;
+            sku: string;
+        };
+        /** @enum {string} */
+        JobStatus: "PENDING" | "ASSIGNED" | "COMPLETED" | "CANCELLED";
+        JobSubmission: {
+            baseVersion: number;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            clientSubmissionId: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            completedOnDeviceAt: string;
+            conflictReason: string | null;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            engineerId: string;
+            evidence: components["schemas"]["JobEvidence"][];
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            jobId: string;
+            materials: components["schemas"]["JobMaterial"][];
+            notes: string | null;
+            outcome: components["schemas"]["SubmissionOutcome"];
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            receivedAt: string;
+            resolutionNote: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            resolvedAt: string | null;
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            resolvedBy: string | null;
+        };
+        JobSubmissionEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["JobSubmission"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        JobSubmissionPageEnvelope: {
+            /**
+             * @description Equals `pagination.total`.
+             * @example 20
+             */
+            count: number;
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            pagination: components["schemas"]["PaginationMeta"];
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["JobSubmission"][];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
+        JobSubmissionResult: {
+            /** @enum {string} */
+            jobStatus: "pending" | "assigned" | "completed" | "cancelled";
+            /** @description Why it is held, when `status` is `needs_review`. */
+            reason: string | null;
+            /** @description True when this is the stored answer of an earlier request. */
+            replayed: boolean;
+            status: components["schemas"]["SubmissionOutcome"];
+            /**
+             * Format: uuid
+             * @example 0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10
+             */
+            submissionId: string;
+        };
+        JobSubmissionResultEnvelope: {
+            /** @example GET /api/v1/audit-logs */
+            endpoint: string;
+            /** @example Audit logs fetched successfully. */
+            message: string;
+            /**
+             * @description Also sent as the `x-request-id` header.
+             * @example Xk2p9f0aLq
+             */
+            requestId?: string;
+            result: components["schemas"]["JobSubmissionResult"];
+            /** @example 200 */
+            statusCode: number;
+            /**
+             * Format: date-time
+             * @example 2026-12-05T10:00:00.000Z
+             */
+            timestamp: string;
+        };
         LoginRequest: {
             /**
              * Format: email
@@ -1347,6 +1776,8 @@ export interface components {
              */
             timestamp: string;
         };
+        /** @enum {string} */
+        MaterialKind: "DEVICE" | "MATERIAL";
         Money: {
             /**
              * Format: int64
@@ -1861,6 +2292,11 @@ export interface components {
             /** @description The token from the mailed link. It works once. */
             token: string;
         };
+        ResolveJobSubmissionRequest: {
+            /** @enum {string} */
+            decision: "accept" | "reject";
+            note: string;
+        };
         ReviewAttempt: {
             attemptNumber: number;
             /**
@@ -1934,6 +2370,36 @@ export interface components {
             count: number;
             status: components["schemas"]["PaymentStatus"];
         };
+        SubmissionDevice: {
+            /**
+             * @description Installed at one place at a time.
+             * @example SN-0001
+             */
+            serialNumber: string;
+            /** @example ONT-1 */
+            sku: string;
+        };
+        SubmissionEvidence: {
+            kind: components["schemas"]["EvidenceKind"];
+            /**
+             * @description SHA-256 of the file, 64 lowercase hex characters.
+             * @example aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+             */
+            sha256: string;
+            /**
+             * @description Must start with `jobs/<job id>/`.
+             * @example jobs/0192f4b8-2a31-7c4e-8d55-6f1f1b0a7c10/a1.jpg
+             */
+            storageKey: string;
+        };
+        SubmissionMaterial: {
+            /** @example 30 */
+            quantity: number;
+            /** @example CABLE-CAT6 */
+            sku: string;
+        };
+        /** @enum {string} */
+        SubmissionOutcome: "ACCEPTED" | "NEEDS_REVIEW" | "REJECTED";
         TokenRequest: {
             /** @description The token from the mailed link. It works once. */
             token: string;
@@ -1946,6 +2412,13 @@ export interface components {
             enabled: boolean;
             /** @description Above 0 when enabled, 0 when disabled. */
             weight: number;
+        };
+        UpdateInstallationJobRequest: {
+            notes?: string;
+            /** Format: date-time */
+            scheduledFor?: string;
+            /** @description The job version you last saw. */
+            version: number;
         };
         UpdateUserStatusRequest: {
             status: components["schemas"]["UserStatus"];
@@ -3237,6 +3710,673 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GatewayConfigEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InstallationJob_list: {
+        parameters: {
+            query?: {
+                /** @description Which page, from 1. */
+                page?: number;
+                /** @description Rows per page. Above the maximum is refused with 400, never clamped. */
+                limit?: number;
+                sort?: "scheduledFor" | "createdAt" | "status" | "-scheduledFor" | "-createdAt" | "-status";
+                status?: components["schemas"]["JobStatus"];
+                engineerId?: string;
+                /** @description Admin only: staff are limited to their own branches anyway. */
+                branchId?: string;
+                /** @description Only jobs that have a held submission waiting for an office decision. */
+                needsReview?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationJobPageEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InstallationJob_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInstallationJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationJobEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InstallationJob_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationJobEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InstallationJob_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInstallationJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationJobEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InstallationJob_assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignInstallationJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationJobEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InstallationJob_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelInstallationJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallationJobEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InstallationJob_listSubmissions: {
+        parameters: {
+            query?: {
+                /** @description Which page, from 1. */
+                page?: number;
+                /** @description Rows per page. Above the maximum is refused with 400, never clamped. */
+                limit?: number;
+                sort?: "receivedAt" | "-receivedAt";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobSubmissionPageEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InstallationJob_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateJobSubmissionRequest"];
+            };
+        };
+        responses: {
+            /** @description The stored answer of an earlier request with the same `clientSubmissionId`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobSubmissionResultEnvelope"];
+                };
+            };
+            /** @description The request failed validation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The API key is missing or wrong, or the bearer token is missing, expired or no longer valid. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The caller is not allowed to do this. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before trying again. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected failure. The text is always `Internal Server Error`. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    InstallationJob_resolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                submissionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveJobSubmissionRequest"];
+            };
+        };
+        responses: {
+            /** @description Success. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobSubmissionEnvelope"];
                 };
             };
             /** @description The request failed validation. */

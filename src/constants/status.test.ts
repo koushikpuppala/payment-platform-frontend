@@ -17,9 +17,11 @@ const EXPECTED: Record<StatusKind, Record<string, Tone>> = {
 	refund: { pending: 'warning', succeeded: 'success', failed: 'danger' },
 	gateway: { healthy: 'success', degraded: 'warning', down: 'danger' },
 	user: { active: 'success', suspended: 'danger' },
+	job: { pending: 'info', assigned: 'warning', completed: 'success', cancelled: 'neutral' },
+	submission: { accepted: 'success', needs_review: 'warning', rejected: 'neutral' },
 }
 
-it('maps every known status of the six kinds to its tone, and nothing else', () => {
+it('maps every known status of the eight kinds to its tone, and nothing else', () => {
 	expect(STATUS_TONES).toEqual(EXPECTED)
 })
 

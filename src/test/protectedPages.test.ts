@@ -33,6 +33,8 @@ describe('the protected pages found under src/app', () => {
 			'/invoices',
 			'/invoices/[id]',
 			'/payments/[id]',
+			'/staff/jobs',
+			'/staff/jobs/[id]',
 			'/staff/payments',
 			'/staff/payments/[id]',
 		])
